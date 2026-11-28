@@ -33,6 +33,8 @@ class ChildController extends Controller
     {
         abort_unless($child->user_id === $request->user()->id, 404);
 
+        $child->load(['branch', 'currentEnrollment.trainingGroup.lessons', 'currentEnrollment.trainingGroup.sportSection']);
+
         return view('children.edit', ['child' => $child, 'branches' => Branch::orderBy('branch_name')->get()]);
     }
 
@@ -43,7 +45,11 @@ class ChildController extends Controller
             $child = $request->user()->children()->lockForUpdate()->findOrFail($child->id);
             abort_if($child->isAdult(), 403);
             abort_if($child->archived_at, 409, 'Сначала восстановите профиль ребёнка.');
-            $child->update($request->validated());
+            $data = $request->validated();
+            if ($child->currentEnrollment()->exists()) {
+                unset($data['branch_id']);
+            }
+            $child->update($data);
         });
 
         return redirect()->route('dashboard')->with('status', 'Данные ребёнка сохранены.');

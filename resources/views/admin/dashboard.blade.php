@@ -16,6 +16,8 @@
         @endforeach
     </nav>
     <main class="admin-content" id="main-content">
+    <p><a href="{{ route('admin.club') }}">Филиалы, группы и расписание</a></p>
+
         <h1>{{ $title }}</h1><p><a class="admin-reset" href="{{ route('admin.users.index') }}">Управление пользователями</a> · <a class="admin-reset" href="{{ route('admin.documents') }}">Договоры и согласия</a> · <a class="admin-reset" href="{{ route('admin.templates.index') }}">Версии документов</a></p>
         <nav class="admin-folders" aria-label="Филиалы">
             <a href="{{ route('admin.dashboard', array_merge(request()->only('section', 'q', 'sort','status','min_age','max_age'), ['branch' => null])) }}" @class(['admin-folder', 'is-active' => !$branchId]) @if(!$branchId) aria-current="true" @endif><span>Все</span></a>

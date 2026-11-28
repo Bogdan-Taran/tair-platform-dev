@@ -5,10 +5,12 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\ChildController;
+use App\Http\Controllers\ClubStructureController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\EmailChangeController;
+use App\Http\Controllers\GroupScheduleController;
 use App\Http\Controllers\MainController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
@@ -56,6 +58,14 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
 
     Route::middleware('can:manage roles')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('club', [ClubStructureController::class, 'index'])->name('club');
+        Route::post('club/branches/{branch?}', [ClubStructureController::class, 'branch'])->name('club.branches');
+        Route::post('club/sections/{sportSection?}', [ClubStructureController::class, 'section'])->name('club.sections');
+        Route::post('club/groups/{trainingGroup?}', [ClubStructureController::class, 'group'])->name('club.groups');
+        Route::post('club/enrollments', [ClubStructureController::class, 'enroll'])->name('club.enroll');
+        Route::get('club/groups/{trainingGroup}/schedule', [GroupScheduleController::class, 'edit'])->name('club.schedule');
+        Route::post('club/groups/{trainingGroup}/schedule', [GroupScheduleController::class, 'store'])->name('club.schedule.store');
+        Route::delete('club/groups/{trainingGroup}/schedule/{lesson}', [GroupScheduleController::class, 'destroy'])->name('club.schedule.destroy');
         Route::get('documents', [DocumentController::class, 'registry'])->name('documents');
         Route::get('documents/export', [DocumentController::class, 'export'])->middleware('throttle:6,1')->name('documents.export');
         Route::get('export', [AdminDashboardController::class, 'export'])->name('export');
