@@ -17,6 +17,9 @@
     </nav>
     <main class="admin-content" id="main-content">
     <p><a href="{{ route('admin.club') }}">Филиалы, группы и расписание</a></p>
+    @can('manage roles')
+        <p><a href="{{ route('admin.access.index') }}">Роли и области доступа</a> · <a href="{{ route('admin.audit') }}">Журнал аудита</a></p>
+    @endcan
 
         <h1>{{ $title }}</h1><p><a class="admin-reset" href="{{ route('admin.users.index') }}">Управление пользователями</a> · <a class="admin-reset" href="{{ route('admin.documents') }}">Договоры и согласия</a> · <a class="admin-reset" href="{{ route('admin.templates.index') }}">Версии документов</a></p>
         <nav class="admin-folders" aria-label="Филиалы">

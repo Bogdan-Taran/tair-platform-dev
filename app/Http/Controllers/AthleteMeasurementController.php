@@ -13,7 +13,12 @@ class AthleteMeasurementController extends Controller
     public function store(Request $request, Child $child): RedirectResponse
     {
         $actor = $request->user();
-        abort_unless($child->user_id === $actor->id || $actor->hasRole('admin'), 404);
+        $coach = $actor->hasRole('trainer');
+        if ($coach) {
+            Child::visibleToCoach($actor)->findOrFail($child->id);
+        } else {
+            abort_unless($child->user_id === $actor->id || $actor->canManageClub(), 404);
+        }
         $today = Carbon::now(config('documents.club_timezone'))->toDateString();
         $data = $request->validate([
             'measured_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$today],
@@ -21,15 +26,19 @@ class AthleteMeasurementController extends Controller
             'weight_kg' => ['nullable', 'required_without:height_cm', 'numeric', 'between:1,700', 'decimal:0,2'],
         ]);
 
-        DB::transaction(function () use ($actor, $child, $data): void {
+        DB::transaction(function () use ($actor, $child, $data, $coach): void {
             $athlete = Child::lockForUpdate()->findOrFail($child->id);
-            $admin = $actor->hasRole('admin');
-            abort_unless($admin || $athlete->user_id === $actor->id, 404);
+            $admin = $actor->canManageClub();
+            if ($coach) {
+                Child::visibleToCoach($actor)->findOrFail($athlete->id);
+            } else {
+                abort_unless($admin || $athlete->user_id === $actor->id, 404);
+            }
             abort_if($athlete->archived_at, 409);
-            abort_if(! $admin && $athlete->isAdult() && $athlete->athlete_user_id !== $actor->id, 403);
+            abort_if(! $admin && ! $coach && $athlete->isAdult() && $athlete->athlete_user_id !== $actor->id, 403);
             $athlete->measurements()->create($data + [
                 'recorded_by' => $actor->id,
-                'source' => $admin ? 'admin' : ($athlete->athlete_user_id === $actor->id ? 'athlete' : 'representative'),
+                'source' => $admin ? 'admin' : ($coach ? 'trainer' : ($athlete->athlete_user_id === $actor->id ? 'athlete' : 'representative')),
             ]);
         });
 

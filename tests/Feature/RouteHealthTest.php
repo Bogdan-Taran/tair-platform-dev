@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\PermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class RouteHealthTest extends TestCase
@@ -42,14 +43,14 @@ class RouteHealthTest extends TestCase
         $this->actingAs($user)->get($path)->assertOk()->assertSee($content);
     }
 
-    #[TestWith(['/admin/dashboard', 'Все'])]
-    #[TestWith(['/roles', 'Добавить роль'])]
-    #[TestWith(['/roles/create', 'Добавление новой роли'])]
-    public function test_admin_pages_render_their_content(string $path, string $content): void
+    #[TestWith(['/admin/dashboard', 'Все', 'admin'])]
+    #[TestWith(['/roles', 'Добавить роль', 'superadmin'])]
+    #[TestWith(['/roles/create', 'Добавление новой роли', 'superadmin'])]
+    public function test_admin_pages_render_their_content(string $path, string $content, string $role): void
     {
         $this->seed(PermissionsSeeder::class);
         $admin = User::factory()->create();
-        $admin->assignRole('admin');
+        $admin->assignRole(Role::findOrCreate($role, 'web'));
         $this->actingAs($admin)->get($path)->assertOk()->assertSee($content);
     }
 
@@ -107,7 +108,7 @@ class RouteHealthTest extends TestCase
     {
         $this->seed(PermissionsSeeder::class);
         $user = User::factory()->create();
-        $user->assignRole('admin');
+        $user->assignRole(Role::findOrCreate('superadmin', 'web'));
         $this->actingAs($user)->post('/roles', ['name' => 'coach'])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertDatabaseHas('roles', ['name' => 'coach']);
         $this->post('/roles', ['name' => 'coach'])->assertSessionHasErrors('name');

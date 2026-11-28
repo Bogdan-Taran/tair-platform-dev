@@ -9,5 +9,5 @@
 <div class="document-body">{{ $snapshot['body'] ?? '' }}</div>
 @if($snapshot['passport'] ?? null)<h2>Реквизиты подписанта</h2>@foreach($snapshot['passport'] as $value)<p>{{ $value }}</p>@endforeach @endif
 @if($document->revoked_at)<p>Прекращён {{ $document->revoked_at->format('d.m.Y H:i') }}: {{ $document->revocation_reason }}</p>
-@elseif($document->kind==='consent' || auth()->user()->hasRole('admin'))<form method="post" action="{{ route('documents.revoke',$document) }}">@csrf @method('patch')<label for="reason">Причина {{ $document->kind==='consent'?'отзыва согласия':'прекращения договора' }}</label><textarea id="reason" name="reason" required maxlength="1000"></textarea><button>{{ $document->kind==='consent'?'Отозвать согласие':'Прекратить договор' }}</button></form>@endif
+@elseif($document->kind==='consent' || auth()->user()->canManageClub())<form method="post" action="{{ route('documents.revoke',$document) }}">@csrf @method('patch')<label for="reason">Причина {{ $document->kind==='consent'?'отзыва согласия':'прекращения договора' }}</label><textarea id="reason" name="reason" required maxlength="1000"></textarea><button>{{ $document->kind==='consent'?'Отозвать согласие':'Прекратить договор' }}</button></form>@endif
 <a href="{{ route('documents') }}">Все документы</a></main>@endsection

@@ -241,7 +241,7 @@ class DocumentController extends Controller
 
     private function authorizeDocument(Request $request, SignedDocument $document): void
     {
-        abort_unless($document->user_id === $request->user()->id || $request->user()->hasRole('admin'), 404);
+        abort_unless($document->user_id === $request->user()->id || $request->user()->canManageClub(), 404);
     }
 
     public function show(Request $request, SignedDocument $document): View
@@ -273,7 +273,7 @@ class DocumentController extends Controller
     public function revoke(Request $request, SignedDocument $document): RedirectResponse
     {
         $this->authorizeDocument($request, $document);
-        abort_unless($document->kind === 'consent' || $request->user()->hasRole('admin'), 403);
+        abort_unless($document->kind === 'consent' || $request->user()->canManageClub(), 403);
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
         DB::transaction(function () use ($document, $data) {
             $document = SignedDocument::lockForUpdate()->findOrFail($document->id);

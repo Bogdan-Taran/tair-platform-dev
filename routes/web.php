@@ -7,6 +7,7 @@ use App\Http\Controllers\AthleteMeasurementController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\ChildController;
 use App\Http\Controllers\ClubStructureController;
+use App\Http\Controllers\CoachController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentTemplateController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\MainController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StaffAccessController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -60,7 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/avatar', [AvatarController::class, 'store'])->name('avatar.store');
     Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
 
-    Route::middleware('can:manage roles')->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('can:manage club')->prefix('admin')->name('admin.')->group(function () {
         Route::get('club', [ClubStructureController::class, 'index'])->name('club');
         Route::post('club/branches/{branch?}', [ClubStructureController::class, 'branch'])->name('club.branches');
         Route::post('club/sections/{sportSection?}', [ClubStructureController::class, 'section'])->name('club.sections');
@@ -80,7 +82,17 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', AdminUserController::class)->except(['show', 'destroy']);
         Route::patch('users/{user}/block', [AdminUserController::class, 'block'])->name('users.block');
         Route::post('users/{user}/invite', [AdminUserController::class, 'invite'])->middleware('throttle:6,1')->name('users.invite');
-        Route::get('audit', [AdminUserController::class, 'audit'])->name('audit');
+        Route::get('audit', [AdminUserController::class, 'audit'])->middleware('can:manage roles')->name('audit');
+    });
+    Route::middleware('can:manage roles')->prefix('admin/access')->name('admin.access.')->group(function () {
+        Route::get('/', [StaffAccessController::class, 'index'])->name('index');
+        Route::patch('{user}', [StaffAccessController::class, 'role'])->name('role');
+        Route::post('{user}/scopes', [StaffAccessController::class, 'grant'])->name('grant');
+        Route::delete('{user}/scopes/{assignment}', [StaffAccessController::class, 'revoke'])->name('revoke');
+    });
+    Route::middleware('can:view coaching roster')->prefix('coach')->name('coach.')->group(function () {
+        Route::get('athletes', [CoachController::class, 'index'])->name('athletes');
+        Route::get('athletes/{child}', [CoachController::class, 'show'])->name('show');
     });
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
         ->middleware('verified')->name('admin.dashboard');

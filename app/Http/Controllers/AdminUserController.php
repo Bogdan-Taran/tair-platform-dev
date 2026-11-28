@@ -38,6 +38,8 @@ class AdminUserController extends Controller
 
     public function edit(User $user): View
     {
+        $this->authorizeClientAccount($user);
+
         return view('admin.users.edit', ['person' => $user]);
     }
 
@@ -57,7 +59,7 @@ class AdminUserController extends Controller
     {
         $user = DB::transaction(function () use ($request) {
             $user = User::create($request->safe()->except('role') + ['password' => Str::random(64)]);
-            $user->assignRole($this->role($request->validated('role')));
+            $user->assignRole($this->role('user'));
             AuditLog::record('user.created', 'user', $user->id);
 
             return $user;
@@ -68,17 +70,16 @@ class AdminUserController extends Controller
 
     public function update(AdminUserRequest $request, User $user): RedirectResponse
     {
-        if ($user->id === $request->user()->id && $request->validated('role') !== 'admin') {
-            return back()->withErrors(['role' => 'Нельзя снять собственную роль администратора.']);
-        }
+        $this->authorizeClientAccount($user);
         DB::transaction(function () use ($request, $user) {
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            $this->authorizeClientAccount($user);
             $user->fill($request->safe()->except('role'));
             if ($user->isDirty('email')) {
                 $user->email_verified_at = null;
             }
             $user->save();
-            $user->syncRoles([$this->role($request->validated('role'))]);
-            AuditLog::record('user.updated', 'user', $user->id, ['role' => $request->validated('role')]);
+            AuditLog::record('user.updated', 'user', $user->id);
         });
 
         return back()->with('status', 'Профиль сохранён.');
@@ -90,8 +91,10 @@ class AdminUserController extends Controller
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['blocked' => 'Нельзя заблокировать собственный аккаунт.']);
         }
+        $this->authorizeClientAccount($user);
         DB::transaction(function () use ($request, $user) {
             $user = User::lockForUpdate()->findOrFail($user->id);
+            $this->authorizeClientAccount($user);
             $user->forceFill(['blocked_at' => $request->boolean('blocked') ? now() : null, 'session_version' => $user->session_version + 1, 'remember_token' => Str::random(60)])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             AuditLog::record($request->boolean('blocked') ? 'user.blocked' : 'user.unblocked', 'user', $user->id);
@@ -102,6 +105,8 @@ class AdminUserController extends Controller
 
     public function invite(User $user): RedirectResponse
     {
+        $this->authorizeClientAccount($user);
+
         return $this->invitation($user);
     }
 
@@ -116,6 +121,11 @@ class AdminUserController extends Controller
         }
 
         return redirect()->route('admin.users.edit', $user)->with('status', $status === Password::RESET_LINK_SENT ? 'Ссылка установки пароля отправлена.' : 'Повторите отправку ссылки через минуту.');
+    }
+
+    private function authorizeClientAccount(User $user): void
+    {
+        abort_if(! auth()->user()->hasRole('superadmin') && $user->hasAnyRole(['admin', 'superadmin', 'trainer']), 403);
     }
 
     public function audit(): View

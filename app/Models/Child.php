@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +42,24 @@ class Child extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    #[Scope]
+    protected function visibleToCoach(Builder $query, User $coach): Builder
+    {
+        $query->whereNull('archived_at');
+        if ($coach->hasRole('superadmin')) {
+            return $query;
+        }
+
+        $scopes = $coach->coachAssignments()->get();
+
+        return $query->whereHas('currentEnrollment.trainingGroup', function (Builder $group) use ($scopes): void {
+            $group->where(fn (Builder $scope) => $scope
+                ->whereIn('training_groups.id', $scopes->pluck('training_group_id')->filter())
+                ->orWhereIn('training_groups.branch_id', $scopes->pluck('branch_id')->filter())
+                ->orWhereIn('training_groups.sport_section_id', $scopes->pluck('sport_section_id')->filter()));
+        });
     }
 
     public function measurements(): HasMany
