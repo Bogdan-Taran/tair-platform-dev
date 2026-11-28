@@ -3,7 +3,7 @@
 @section('title', 'Создание аккаунта — ТАИР')
 
 @section('auth-content')
-    <section class="account-form">
+    <section class="account-form contracts-auth">
         <h1>Создание аккаунта</h1>
         <p>Email {{ $email }} подтверждён.</p>
         @include('components.form-feedback')

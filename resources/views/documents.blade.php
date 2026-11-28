@@ -13,7 +13,7 @@
                 <h3>{{ $group->first()->athleteName() }}</h3>
                 @foreach($group as $document)
                     <p><a href="{{ route('documents.show', $document) }}">{{ $document->title }}</a>
-                        · {{ $document->signed_at->format('d.m.Y') }} · {{ $document->statusLabel() }}
+                        · {{ $document->signed_at->format('d.m.Y') }} · <span class="contract-status" data-status="{{ $document->statusKey() }}">{{ $document->statusLabel() }}</span>
                         @if($document->expires_at)
                             · до {{ $document->expires_at->copy()->setTimezone(config('documents.club_timezone'))->format('d.m.Y') }}
                         @endif

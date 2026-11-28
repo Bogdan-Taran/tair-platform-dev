@@ -3,7 +3,7 @@
 @section('title', 'Передача карточки — ТАИР')
 
 @section('auth-content')
-    <section class="account-form">
+    <section class="account-form contracts-auth">
         <h1>Получение карточки спортсмена</h1>
         <p>Карточка будет доступна в вашем кабинете вместе с измерениями и расписанием.</p>
         @include('components.form-feedback')

@@ -3,7 +3,7 @@
 @section('title', 'Вход по email — ТАИР')
 
 @section('auth-content')
-    <section class="account-form">
+    <section class="account-form contracts-auth">
         <h1>Вход по email</h1>
         @include('components.form-feedback')
         @if($pending)

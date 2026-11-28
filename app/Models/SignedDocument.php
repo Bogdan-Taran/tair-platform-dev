@@ -64,8 +64,21 @@ class SignedDocument extends Model
         return self::CONFIRMATION_METHODS[$this->confirmation_method] ?? 'Способ не указан';
     }
 
+    public function statusKey(): string
+    {
+        if ($this->revoked_at) {
+            return 'revoked';
+        }
+
+        return $this->expires_at?->lte(now()) ? 'expired' : 'active';
+    }
+
     public function statusLabel(): string
     {
-        return $this->revoked_at ? ($this->kind === 'consent' ? 'Отозвано' : 'Прекращён') : ($this->expires_at?->lte(now()) ? 'Истёк' : 'Действует');
+        return match ($this->statusKey()) {
+            'revoked' => $this->kind === 'consent' ? 'Отозвано' : 'Прекращён',
+            'expired' => 'Истёк',
+            default => 'Действует',
+        };
     }
 }

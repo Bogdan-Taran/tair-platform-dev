@@ -21,7 +21,7 @@ class AccountController extends Controller
             abort(403, 'У вас нет прав для просмотра списка детей');
         }
         $user_children = $current_user->children()->whereNull('athlete_user_id')->get();
-        $athleteCard = $current_user->athleteCard;
+        $athleteCard = $current_user->athleteCard()->with('currentEnrollment.trainingGroup.lessons')->first();
 
         return view('dashboard', compact('current_user', 'user_children', 'athleteCard'));
     }
