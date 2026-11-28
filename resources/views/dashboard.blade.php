@@ -37,7 +37,7 @@
                         <h3 class="block-header">Дети</h3>
                         @forelse($user_children as $child)
                         <div class="child-item">
-                            <a href="{{ route('children.edit',$child) }}">{{ $child->archived_at ? 'Архив — восстановить' : 'Редактировать' }}</a><h4 class="child-fio">{{ $child->firstname }} {{ $child->lastname }} {{ $child->patronymic }}</h4>
+                            <a href="{{ route('children.edit',$child) }}">{{ $child->isAdult() ? 'Просмотреть карточку' : ($child->archived_at ? 'Архив — восстановить' : 'Редактировать') }}</a><h4 class="child-fio">{{ $child->firstname }} {{ $child->lastname }} {{ $child->patronymic }}</h4>
                             <div class="property-info-block">
                                 <p class="property-text">Дата рождения</p>
                                 <p class="info-text">{{ \Carbon\Carbon::parse($child->birthdate)->format('d.m.Y') }}г.</p>

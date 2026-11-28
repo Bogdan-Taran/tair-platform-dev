@@ -146,8 +146,9 @@ class DocumentController extends Controller
     {
         abort_unless($template->published_at, 404);
         $data = $request->validate(['child_id' => ['nullable', 'integer'], 'representation' => ['nullable', 'string', 'max:500']]);
-        $children = $request->user()->children()->whereNull('archived_at')->with('branch')->get();
+        $children = $request->user()->children()->whereNull('archived_at')->where('birthdate', '>', Child::majorityCutoff())->with('branch')->get();
         $child = empty($data['child_id']) ? null : $request->user()->children()->whereNull('archived_at')->findOrFail($data['child_id']);
+        abort_if($child?->isAdult(), 403);
         $representation = $data['representation'] ?? null;
         $snapshot = DocumentSnapshot::build($template, $request->user(), $child, $representation);
         $previous = $template->kind === 'contract'
@@ -168,6 +169,7 @@ class DocumentController extends Controller
         $document = DB::transaction(function () use ($request, $template, $data) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
             $child = empty($data['child_id']) ? null : $user->children()->whereNull('archived_at')->lockForUpdate()->findOrFail($data['child_id']);
+            abort_if($child?->isAdult(), 403);
             if ($child && empty($data['representation'])) {
                 throw ValidationException::withMessages(['representation' => 'Укажите основание законного представительства.']);
             }

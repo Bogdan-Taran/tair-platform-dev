@@ -2,6 +2,12 @@
 @section('main-content')
 <main class="main account-form"><h1>{{ $child->exists ? 'Профиль ребёнка' : 'Добавление ребёнка' }}</h1>
 @include('components.form-feedback')
+@if($child->exists && $child->isAdult())
+<p>Спортсмен достиг совершеннолетия. Карточка доступна для просмотра.</p>
+<p>{{ $child->lastname }} {{ $child->firstname }} {{ $child->patronymic }} · {{ $child->birthdate }}</p>
+<p>{{ $child->branch?->branch_name }}</p>
+<a href="{{ route('dashboard') }}">Вернуться в кабинет</a>
+@else
 <form method="post" action="{{ $child->exists ? route('children.update',$child) : route('store-child') }}">
 @csrf @if($child->exists) @method('patch') @endif
 @foreach(['firstname'=>'Имя','lastname'=>'Фамилия','patronymic'=>'Отчество'] as $name=>$label)
@@ -10,7 +16,11 @@
 <label for="child-birthdate">Дата рождения</label><input id="child-birthdate" type="date" name="birthdate" value="{{ old('birthdate',$child->birthdate) }}" max="{{ now()->subDay()->toDateString() }}" required>
 <label for="child-branch">Филиал</label><select id="child-branch" name="branch_id" required><option value="">Выберите филиал</option>
 @foreach($branches as $branch)<option value="{{ $branch->id }}" @selected(old('branch_id',$child->branch_id)==$branch->id)>{{ $branch->branch_name }}</option>@endforeach</select>
+@unless($child->exists)
+<label><input type="checkbox" name="representation_confirmed" value="1" @checked(old('representation_confirmed')) required> Подтверждаю, что являюсь законным представителем ребёнка</label>
+@endunless
 @if(!$child->archived_at)<button type="submit">Сохранить</button>@endif <a href="{{ route('dashboard') }}">Вернуться в кабинет</a>
 </form>
 @if($child->exists)<form method="post" action="{{ route('children.archive',$child) }}">@csrf @method('patch')<input type="hidden" name="archived" value="{{ $child->archived_at ? 0 : 1 }}"><button>{{ $child->archived_at ? 'Восстановить профиль' : 'Переместить в архив' }}</button></form>@endif
+@endif
 </main>@endsection

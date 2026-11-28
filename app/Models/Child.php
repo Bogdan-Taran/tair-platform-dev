@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class Child extends Model
 {
@@ -18,6 +19,21 @@ class Child extends Model
         'birthdate',
         'branch_id',
     ];
+
+    protected function casts(): array
+    {
+        return ['representation_confirmed_at' => 'datetime'];
+    }
+
+    public static function majorityCutoff(): string
+    {
+        return Carbon::now(config('documents.club_timezone'))->subYearsNoOverflow(18)->toDateString();
+    }
+
+    public function isAdult(): bool
+    {
+        return $this->birthdate <= self::majorityCutoff();
+    }
 
     public function user(): BelongsTo
     {
