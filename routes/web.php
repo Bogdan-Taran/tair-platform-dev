@@ -92,6 +92,7 @@ Route::middleware('auth')->group(function () {
         Route::get('templates/{template}/edit', [DocumentTemplateController::class, 'edit'])->name('templates.edit');
         Route::patch('templates/{template}', [DocumentTemplateController::class, 'update'])->name('templates.update');
         Route::post('templates/{template}/publish', [DocumentTemplateController::class, 'publish'])->name('templates.publish');
+        Route::get('users/{user}/passport', [PassportController::class, 'showForStaff'])->name('users.passport');
         Route::resource('users', AdminUserController::class)->except(['show', 'destroy']);
         Route::patch('users/{user}/block', [AdminUserController::class, 'block'])->name('users.block');
         Route::post('users/{user}/invite', [AdminUserController::class, 'invite'])->middleware('throttle:6,1')->name('users.invite');

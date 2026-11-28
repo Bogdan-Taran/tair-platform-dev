@@ -25,7 +25,7 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['sometimes', 'required', 'regex:/^\\+[0-9]{10,15}$/', PhoneNumber::uniqueRule($this->user()->id)],
+            'phone' => ['sometimes', 'nullable', 'regex:/^\\+[0-9]{10,15}$/', PhoneNumber::uniqueRule($this->user()->id)],
             'birthdate' => ['sometimes', 'required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
             'account_type' => ['sometimes', Rule::in(['parent', 'athlete'])],
             'firstname' => ['required', 'string', 'max:255'],

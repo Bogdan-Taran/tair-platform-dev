@@ -29,7 +29,7 @@ class AdminUserRequest extends FormRequest
         return [
             'firstname' => ['required', 'string', 'max:255'], 'lastname' => ['required', 'string', 'max:255'], 'patronymic' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique(User::class)->ignore($this->route('user')?->id)],
-            'phone' => ['required', 'regex:/^\+[0-9]{10,15}$/', PhoneNumber::uniqueRule($this->route('user')?->id)],
+            'phone' => ['nullable', 'regex:/^\+[0-9]{10,15}$/', PhoneNumber::uniqueRule($this->route('user')?->id)],
             'birthdate' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
             'account_type' => ['required', Rule::in(['parent', 'athlete'])],
             'role' => ['sometimes', Rule::in(['user'])],

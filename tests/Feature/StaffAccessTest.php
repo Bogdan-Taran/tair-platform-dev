@@ -47,6 +47,25 @@ class StaffAccessTest extends TestCase
         $this->assertDatabaseHas('athlete_measurements', ['child_id' => $athletes[0]->id, 'source' => 'trainer', 'recorded_by' => $trainer->id]);
     }
 
+    public function test_passport_details_are_private_and_staff_access_is_audited(): void
+    {
+        $person = User::factory()->create();
+        $person->passportDetail()->create([
+            'series' => '0123', 'number' => '001234', 'issue_date' => '2020-01-01',
+            'issue_by' => 'Тестовое отделение', 'address' => 'Тестовый адрес',
+        ]);
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::create(['name' => 'admin']));
+        $trainer = User::factory()->create();
+        $trainer->assignRole(Role::create(['name' => 'trainer']));
+
+        $path = route('admin.users.passport', $person);
+        $this->actingAs($trainer)->get($path)->assertForbidden()->assertDontSee('001234');
+        $this->actingAs($admin)->get($path)->assertOk()->assertSee('001234');
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'passport.viewed', 'actor_id' => $admin->id, 'subject_id' => $person->id]);
+    }
+
     public function test_only_superadmin_can_change_role_and_add_or_revoke_coach_scope(): void
     {
         $super = User::factory()->create();

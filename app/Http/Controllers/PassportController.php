@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PassportController extends Controller
 {
@@ -11,6 +14,16 @@ class PassportController extends Controller
         $passport = auth()->user()->passportDetail;
 
         return view('passport.edit', compact('passport'));
+    }
+
+    public function showForStaff(User $user): Response
+    {
+        $passport = $user->passportDetail;
+        abort_unless($passport, 404);
+        AuditLog::record('passport.viewed', 'user', $user->id);
+
+        return response()->view('admin.users.passport', ['person' => $user, 'passport' => $passport])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function update(Request $request)

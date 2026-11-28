@@ -32,6 +32,9 @@
                 <button>Отправить приглашение</button>
             </form>
         @endif
+        @if($child->user?->passportDetail)
+            <p><a href="{{ route('admin.users.passport', $child->user) }}">Паспортные реквизиты заказчика</a></p>
+        @endif
         @isset($measurements)
             @include('components.athlete-measurements')
         @endisset

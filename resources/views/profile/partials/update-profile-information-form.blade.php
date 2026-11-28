@@ -1,7 +1,7 @@
 <section><h1>Личные данные</h1>@include('components.form-feedback')
 <form method="post" action="{{ route('profile.update') }}">@csrf @method('patch')
 @foreach(['firstname'=>'Имя','lastname'=>'Фамилия','patronymic'=>'Отчество','email'=>'Почта','phone'=>'Телефон','birthdate'=>'Дата рождения'] as $name=>$label)
-<label for="profile-{{ $name }}">{{ $label }}</label><input id="profile-{{ $name }}" name="{{ $name }}" type="{{ $name==='birthdate'?'date':($name==='email'?'email':'text') }}" value="{{ old($name,$user->$name) }}" @required($name!=='patronymic')>
+<label for="profile-{{ $name }}">{{ $label }}</label><input id="profile-{{ $name }}" name="{{ $name }}" type="{{ $name==='birthdate'?'date':($name==='email'?'email':'text') }}" value="{{ old($name,$user->$name) }}" @required(! in_array($name, ['patronymic', 'phone'], true))>
 @endforeach
 <label for="profile-type">Тип профиля</label><select id="profile-type" name="account_type"><option value="parent">Родитель</option><option value="athlete" @selected(old('account_type',$user->account_type)==='athlete')>Совершеннолетний спортсмен</option></select>
 <button>Сохранить</button><a href="{{ route('dashboard') }}">В кабинет</a></form>
