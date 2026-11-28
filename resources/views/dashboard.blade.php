@@ -34,6 +34,14 @@
                         </div>
                     </div>
                     <div class="children-info">
+                        @if($athleteCard)
+                            <p><a href="{{ route('children.edit', $athleteCard) }}">Моя карточка спортсмена</a></p>
+                        @else
+                            <form method="post" action="{{ route('athlete-card.store') }}">
+                                @csrf
+                                <button class="add-child-btn">Я спортсмен</button>
+                            </form>
+                        @endif
                         <h3 class="block-header">Дети</h3>
                         @forelse($user_children as $child)
                         <div class="child-item">

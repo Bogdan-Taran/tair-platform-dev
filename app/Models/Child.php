@@ -42,6 +42,11 @@ class Child extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function measurements(): HasMany
+    {
+        return $this->hasMany(AthleteMeasurement::class)->latest('measured_on')->latest('id');
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(GroupEnrollment::class);

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AthleteMeasurementController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\ChildController;
 use App\Http\Controllers\ClubStructureController;
@@ -50,6 +51,8 @@ Route::get('/summer-camp-beret', function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::post('/athlete-card', [ChildController::class, 'createOwn'])->name('athlete-card.store');
+    Route::post('/athlete-card/{child}/measurements', [AthleteMeasurementController::class, 'store'])->name('athlete-card.measurements');
     Route::get('/children/{child}/edit', [ChildController::class, 'edit'])->name('children.edit');
     Route::patch('/children/{child}', [ChildController::class, 'update'])->name('children.update');
     Route::patch('/children/{child}/archive', [ChildController::class, 'archive'])->name('children.archive');

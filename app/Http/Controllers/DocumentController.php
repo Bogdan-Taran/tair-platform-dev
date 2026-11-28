@@ -146,13 +146,14 @@ class DocumentController extends Controller
     {
         abort_unless($template->published_at, 404);
         $data = $request->validate(['child_id' => ['nullable', 'integer'], 'representation' => ['nullable', 'string', 'max:500']]);
-        $children = $request->user()->children()->whereNull('archived_at')->where('birthdate', '>', Child::majorityCutoff())->with('branch')->get();
-        $child = empty($data['child_id']) ? null : $request->user()->children()->whereNull('archived_at')->findOrFail($data['child_id']);
+        $children = $request->user()->children()->whereNull('athlete_user_id')->whereNull('archived_at')->where('birthdate', '>', Child::majorityCutoff())->with('branch')->get();
+        $child = empty($data['child_id']) ? null : $request->user()->children()->whereNull('athlete_user_id')->whereNull('archived_at')->findOrFail($data['child_id']);
         abort_if($child?->isAdult(), 403);
         $representation = $data['representation'] ?? null;
-        $snapshot = DocumentSnapshot::build($template, $request->user(), $child, $representation);
+        $athleteCard = $child ?? $request->user()->athleteCard;
+        $snapshot = DocumentSnapshot::build($template, $request->user(), $child, $representation, $athleteCard);
         $previous = $template->kind === 'contract'
-            ? $this->athleteContracts($request->user(), $child)->latest('id')->first()
+            ? $this->athleteContracts($request->user(), $child, $athleteCard)->latest('id')->first()
             : null;
         $checksum = DocumentSnapshot::checksum($snapshot, $previous?->id);
 
@@ -168,15 +169,19 @@ class DocumentController extends Controller
         $data = $request->validate(['agreement' => ['accepted'], 'preview_checksum' => ['required', 'string', 'size:64'], 'child_id' => ['nullable', 'integer'], 'representation' => ['nullable', 'string', 'max:500']]);
         $document = DB::transaction(function () use ($request, $template, $data) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
-            $child = empty($data['child_id']) ? null : $user->children()->whereNull('archived_at')->lockForUpdate()->findOrFail($data['child_id']);
+            $child = empty($data['child_id']) ? null : $user->children()->whereNull('athlete_user_id')->whereNull('archived_at')->lockForUpdate()->findOrFail($data['child_id']);
             abort_if($child?->isAdult(), 403);
             if ($child && empty($data['representation'])) {
                 throw ValidationException::withMessages(['representation' => 'Укажите основание законного представительства.']);
             }
+            $athleteCard = $child ?? $user->athleteCard()->lockForUpdate()->first();
+            if ($template->kind === 'contract') {
+                abort_if($athleteCard?->archived_at, 409);
+            }
             $subject = $child ? 'child:'.$child->id : 'self';
             $previous = null;
             if ($template->kind === 'contract') {
-                $contracts = $this->athleteContracts($user, $child);
+                $contracts = $this->athleteContracts($user, $child, $athleteCard);
                 $existing = (clone $contracts)->activeAt(now())->latest('id')->lockForUpdate()->first();
                 $previous = $contracts->latest('id')->lockForUpdate()->first();
             } else {
@@ -185,12 +190,16 @@ class DocumentController extends Controller
             }
 
             if ($existing) {
+                if ($existing->user_id !== $user->id) {
+                    throw ValidationException::withMessages(['agreement' => 'У спортсмена уже есть действующий договор.']);
+                }
+
                 return $existing;
             }
             if ($template->kind === 'contract' && ! $user->passportDetail) {
                 throw ValidationException::withMessages(['agreement' => 'Сначала заполните паспортные данные в профиле.']);
             }
-            $snapshot = DocumentSnapshot::build($template, $user, $child, $data['representation'] ?? null);
+            $snapshot = DocumentSnapshot::build($template, $user, $child, $data['representation'] ?? null, $athleteCard);
             if (! hash_equals(DocumentSnapshot::checksum($snapshot, $previous?->id), $data['preview_checksum'])) {
                 throw ValidationException::withMessages(['agreement' => 'Данные изменились. Обновите предварительный просмотр документа перед подтверждением.']);
             }
@@ -198,7 +207,7 @@ class DocumentController extends Controller
             $reference = $signedAt->format('Ymd').'-'.$user->id.'-'.Str::upper(Str::random(8));
             $snapshot['body'] = str_replace('Номер будет присвоен при подтверждении', $reference, $snapshot['body']);
             $snapshot['number'] = $reference;
-            $document = SignedDocument::create(['user_id' => $user->id, 'document_template_id' => $template->id, 'child_id' => $child?->id, 'subject_key' => $subject,
+            $document = SignedDocument::create(['user_id' => $user->id, 'document_template_id' => $template->id, 'child_id' => ($template->kind === 'contract' ? $athleteCard : $child)?->id, 'subject_key' => $subject,
                 'kind' => $template->kind, 'title' => $template->title, 'version' => $template->version, 'snapshot' => $snapshot, 'checksum' => hash('sha256', json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)),
                 'confirmation_method' => 'authenticated_checkbox', 'ip_address' => $request->ip(), 'signed_at' => $signedAt, 'expires_at' => $template->expiresAt($signedAt)]);
             if ($template->kind === 'contract') {
@@ -214,13 +223,20 @@ class DocumentController extends Controller
     }
 
     /** @return Builder<SignedDocument> */
-    private function athleteContracts(User $user, ?Child $child): Builder
+    private function athleteContracts(User $user, ?Child $child, ?Child $athleteCard): Builder
     {
         $contracts = SignedDocument::where('kind', 'contract');
 
-        return $child
-            ? $contracts->where('child_id', $child->id)
-            : $contracts->where('user_id', $user->id)->where('subject_key', 'self');
+        if ($child) {
+            return $contracts->where('child_id', $child->id);
+        }
+
+        return $contracts->where(function (Builder $query) use ($user, $athleteCard): void {
+            $query->where(fn (Builder $self) => $self->where('user_id', $user->id)->where('subject_key', 'self'));
+            if ($athleteCard) {
+                $query->orWhere('child_id', $athleteCard->id);
+            }
+        });
     }
 
     private function authorizeDocument(Request $request, SignedDocument $document): void

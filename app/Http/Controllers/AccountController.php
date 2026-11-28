@@ -17,9 +17,10 @@ class AccountController extends Controller
         if (! $current_user->can('show my children')) {
             abort(403, 'У вас нет прав для просмотра списка детей');
         }
-        $user_children = $current_user->children;
+        $user_children = $current_user->children()->whereNull('athlete_user_id')->get();
+        $athleteCard = $current_user->athleteCard;
 
-        return view('dashboard', compact('current_user', 'user_children'));
+        return view('dashboard', compact('current_user', 'user_children', 'athleteCard'));
     }
 
     public function documents()

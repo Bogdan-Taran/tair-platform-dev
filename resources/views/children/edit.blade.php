@@ -1,8 +1,8 @@
 @extends('layouts.app')
 @section('main-content')
-<main class="main account-form"><h1>{{ $child->exists ? 'Профиль ребёнка' : 'Добавление ребёнка' }}</h1>
+<main class="main account-form"><h1>{{ $ownCard ?? false ? 'Моя карточка спортсмена' : ($child->exists ? 'Профиль ребёнка' : 'Добавление ребёнка') }}</h1>
 @include('components.form-feedback')
-@if($child->exists && $child->isAdult())
+@if($child->exists && $child->isAdult() && ! ($ownCard ?? false))
 <p>Спортсмен достиг совершеннолетия. Карточка доступна для просмотра.</p>
 <p>{{ $child->lastname }} {{ $child->firstname }} {{ $child->patronymic }} · {{ $child->birthdate }}</p>
 <p>{{ $child->branch?->branch_name }}</p>
@@ -18,7 +18,7 @@
 <p>Филиал {{ $child->branch?->branch_name }}</p>
 <input type="hidden" name="branch_id" value="{{ $child->branch_id }}">
 @else
-<label for="child-branch">Филиал</label><select id="child-branch" name="branch_id" required><option value="">Выберите филиал</option>
+<label for="child-branch">Филиал</label><select id="child-branch" name="branch_id" @required(! ($ownCard ?? false))><option value="">Выберите филиал</option>
 @foreach($branches as $branch)<option value="{{ $branch->id }}" @selected(old('branch_id',$child->branch_id)==$branch->id)>{{ $branch->branch_name }}</option>@endforeach</select>
 @endif
 @unless($child->exists)
@@ -35,5 +35,8 @@
         <p>{{ $group->name }} · {{ $group->sportSection->name }}</p>
         @include('components.group-lessons', ['lessons' => $group->lessons])
     </section>
+@endisset
+@isset($measurements)
+    @include('components.athlete-measurements')
 @endisset
 </main>@endsection
