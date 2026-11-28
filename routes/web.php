@@ -15,6 +15,7 @@ use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\EmailChangeController;
 use App\Http\Controllers\GroupScheduleController;
 use App\Http\Controllers\MainController;
+use App\Http\Controllers\ParticipantRegistryController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
@@ -70,6 +71,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
 
     Route::middleware('can:manage club')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('participants', [ParticipantRegistryController::class, 'index'])->name('participants');
+        Route::get('participants/new', [ParticipantRegistryController::class, 'create'])->name('participants.create');
+        Route::post('participants', [ParticipantRegistryController::class, 'store'])->name('participants.store');
+        Route::get('participants/{child}', [ParticipantRegistryController::class, 'edit'])->name('participants.edit');
+        Route::patch('participants/{child}', [ParticipantRegistryController::class, 'update'])->name('participants.update');
         Route::get('club', [ClubStructureController::class, 'index'])->name('club');
         Route::post('club/branches/{branch?}', [ClubStructureController::class, 'branch'])->name('club.branches');
         Route::post('club/sections/{sportSection?}', [ClubStructureController::class, 'section'])->name('club.sections');

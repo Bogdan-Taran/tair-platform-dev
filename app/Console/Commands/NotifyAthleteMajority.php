@@ -16,7 +16,7 @@ class NotifyAthleteMajority extends Command
     public function handle(): int
     {
         $failed = false;
-        $athletes = Child::with('user')->whereNull('athlete_user_id')->whereNull('archived_at')
+        $athletes = Child::with('user')->whereNull('athlete_user_id')->whereNotNull('user_id')->whereNull('archived_at')
             ->whereNull('majority_notified_at')->where('birthdate', '<=', Child::majorityCutoff());
 
         foreach ($athletes->lazyById() as $athlete) {

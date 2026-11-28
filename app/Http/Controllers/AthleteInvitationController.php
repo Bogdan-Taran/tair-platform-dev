@@ -20,7 +20,8 @@ class AthleteInvitationController extends Controller
     public function store(Request $request, Child $child): RedirectResponse
     {
         $actor = $request->user();
-        abort_unless($child->user_id === $actor->id, 404);
+        $claim = $child->user_id === null && $actor->canManageClub();
+        abort_unless($claim || $child->user_id === $actor->id, 404);
         $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
         $email = Str::lower($data['email']);
         if ($email === Str::lower($actor->email)) {
@@ -28,17 +29,19 @@ class AthleteInvitationController extends Controller
         }
 
         $token = Str::random(64);
-        $invitation = DB::transaction(function () use ($actor, $child, $email, $token): AthleteInvitation {
-            $child = $actor->children()->lockForUpdate()->findOrFail($child->id);
-            abort_unless($child->isAdult() && ! $child->athlete_user_id && ! $child->archived_at, 403);
+        $invitation = DB::transaction(function () use ($actor, $child, $email, $token, $claim): AthleteInvitation {
+            $child = Child::lockForUpdate()->findOrFail($child->id);
+            abort_unless($claim ? $child->user_id === null : $child->user_id === $actor->id && $child->isAdult(), 403);
+            abort_if($child->athlete_user_id || $child->archived_at, 403);
             $child->invitations()->whereNull('accepted_at')->whereNull('revoked_at')->update(['revoked_at' => now()]);
             $invitation = $child->invitations()->create([
+                'purpose' => $claim ? ($child->isAdult() ? 'claim_adult' : 'claim_minor') : 'transfer',
                 'email' => $email,
                 'invited_by' => $actor->id,
                 'token_hash' => hash('sha256', $token),
                 'expires_at' => now()->addDays(7),
             ]);
-            AuditLog::record('athlete.transfer_invited', 'child', $child->id, ['invitation_id' => $invitation->id]);
+            AuditLog::record($claim ? 'athlete.claim_invited' : 'athlete.transfer_invited', 'child', $child->id, ['invitation_id' => $invitation->id]);
 
             return $invitation;
         });
@@ -68,7 +71,10 @@ class AthleteInvitationController extends Controller
         }
         $this->authorizeRecipient($request->user(), $invitation);
 
-        return response()->view('auth.athlete-invitation', compact('token'))
+        $athlete = Child::findOrFail($invitation->child_id);
+        $representativeClaim = $invitation->purpose === 'claim_minor';
+
+        return response()->view('auth.athlete-invitation', compact('token', 'representativeClaim'))
             ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
@@ -82,15 +88,23 @@ class AthleteInvitationController extends Controller
             $invitation = AthleteInvitation::lockForUpdate()->findOrFail($invitation->id);
             abort_unless($invitation->canBeAccepted(), 404);
             $this->authorizeRecipient($recipient, $invitation);
-            abort_unless($athlete->isAdult() && ! $athlete->archived_at && ! $athlete->athlete_user_id && $athlete->user_id === $invitation->invited_by, 409);
-            if ($recipient->athleteCard()->exists()) {
+            $claim = $invitation->purpose !== 'transfer';
+            abort_if($athlete->archived_at || $athlete->athlete_user_id, 409);
+            abort_unless($claim ? $athlete->user_id === null : $athlete->isAdult() && $athlete->user_id === $invitation->invited_by, 409);
+            $ownCard = $athlete->isAdult();
+            abort_if($claim && ($invitation->purpose === 'claim_adult') !== $ownCard, 409);
+            if ($ownCard && $recipient->athleteCard()->exists()) {
                 throw ValidationException::withMessages(['agreement' => 'У вас уже есть карточка спортсмена. Обратитесь в клуб, чтобы сохранить обе истории.']);
             }
 
-            $athlete->forceFill(['user_id' => $recipient->id, 'athlete_user_id' => $recipient->id])->save();
+            $athlete->forceFill([
+                'user_id' => $recipient->id,
+                'athlete_user_id' => $ownCard ? $recipient->id : null,
+                'representation_confirmed_at' => $ownCard ? $athlete->representation_confirmed_at : now(),
+            ])->save();
             $invitation->update(['accepted_at' => now()]);
-            AuditLog::record('athlete.transfer_accepted', 'child', $athlete->id, [
-                'previous_representative_id' => $invitation->invited_by, 'invitation_id' => $invitation->id,
+            AuditLog::record($claim ? 'athlete.claim_accepted' : 'athlete.transfer_accepted', 'child', $athlete->id, [
+                'invited_by' => $invitation->invited_by, 'invitation_id' => $invitation->id,
             ]);
 
             return $athlete;

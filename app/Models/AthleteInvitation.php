@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class AthleteInvitation extends Model
 {
-    protected $fillable = ['invited_by', 'email', 'token_hash', 'expires_at', 'accepted_at', 'revoked_at'];
+    protected $fillable = ['purpose', 'invited_by', 'email', 'token_hash', 'expires_at', 'accepted_at', 'revoked_at'];
 
     protected $hidden = ['token_hash'];
 

@@ -16,7 +16,7 @@
         @endforeach
     </nav>
     <main class="admin-content" id="main-content">
-    <p><a href="{{ route('admin.club') }}">Филиалы, группы и расписание</a></p>
+    <p><a href="{{ route('admin.participants') }}">Реестр участников</a> · <a href="{{ route('admin.documents') }}">Реестр документов</a> · <a href="{{ route('admin.club') }}">Филиалы, группы и расписание</a></p>
     @can('manage roles')
         <p><a href="{{ route('admin.access.index') }}">Роли и области доступа</a> · <a href="{{ route('admin.audit') }}">Журнал аудита</a></p>
     @endcan

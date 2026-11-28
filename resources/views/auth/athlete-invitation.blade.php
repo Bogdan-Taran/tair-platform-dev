@@ -9,7 +9,7 @@
         @include('components.form-feedback')
         <form method="post" action="{{ route('athlete-invitation.accept', $token) }}">
             @csrf
-            <label><input type="checkbox" name="agreement" value="1" required> Подтверждаю получение доступа к своей карточке</label>
+            <label><input type="checkbox" name="agreement" value="1" required> {{ $representativeClaim ? 'Подтверждаю, что являюсь законным представителем ребёнка, и даю согласие на обработку его данных в карточке' : 'Подтверждаю получение доступа к своей карточке' }}</label>
             <button>Получить доступ</button>
         </form>
     </section>
