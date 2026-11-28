@@ -7,14 +7,23 @@
         @empty
             <p>Клуб ещё не опубликовал документы для подписания.</p>
         @endforelse
-        <h2>История документов</h2>@forelse($documents as $document)
-            <article class="account-record"><h3><a
-                        href="{{ route('documents.show',$document) }}">{{ $document->title }}</a></h3>
-                <p>{{ $document->signed_at->format('d.m.Y H:i') }} · {{ $document->statusLabel() }} ·
-                    версия {{ $document->version }}</p></article>
+        <h2>История документов</h2>
+        @forelse($documentGroups as $group)
+            <section class="account-record">
+                <h3>{{ $group->first()->athleteName() }}</h3>
+                @foreach($group as $document)
+                    <p><a href="{{ route('documents.show', $document) }}">{{ $document->title }}</a>
+                        · {{ $document->signed_at->format('d.m.Y') }} · {{ $document->statusLabel() }}
+                        @if($document->expires_at)
+                            · до {{ $document->expires_at->copy()->setTimezone(config('documents.club_timezone'))->format('d.m.Y') }}
+                        @endif
+                    </p>
+                @endforeach
+            </section>
         @empty
             <p>Подтверждённых экземпляров пока нет.</p>
-        @endforelse {{ $documents->links() }}
+        @endforelse
+        {{ $documents->links() }}
         @foreach($legacyContracts as $contract)
             <article class="account-record"><h3>Договор № {{ $contract->id }}</h3>
                 <p>{{ \Carbon\Carbon::parse($contract->sign_date)->format('d.m.Y H:i') }}</p>

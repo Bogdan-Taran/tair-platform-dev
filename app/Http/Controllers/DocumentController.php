@@ -37,10 +37,12 @@ class DocumentController extends Controller
     public function index(Request $request): View
     {
         $templates = DocumentTemplate::whereNotNull('published_at')->orderByDesc('id')->get()->unique('kind');
-        $documents = SignedDocument::where('user_id', $request->user()->id)->latest('signed_at')->paginate(20);
+        $documents = SignedDocument::with(['child', 'user'])->where('user_id', $request->user()->id)
+            ->orderBy('subject_key')->latest('signed_at')->latest('id')->paginate(20);
+        $documentGroups = $documents->getCollection()->groupBy('subject_key');
         $legacyContracts = $request->user()->contracts()->whereDoesntHave('signedDocument')->latest('sign_date')->get();
 
-        return view('documents', compact('templates', 'documents', 'legacyContracts'));
+        return view('documents', compact('templates', 'documents', 'documentGroups', 'legacyContracts'));
     }
 
     public function preview(Request $request, DocumentTemplate $template): View
@@ -148,7 +150,9 @@ class DocumentController extends Controller
         $pdf->render();
         AuditLog::record('document.downloaded', 'signed_document', $document->id);
 
-        return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="tair-document-'.$document->id.'.pdf"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        $disposition = $request->boolean('inline') ? 'inline' : 'attachment';
+
+        return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => $disposition.'; filename="tair-document-'.$document->id.'.pdf"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function revoke(Request $request, SignedDocument $document): RedirectResponse

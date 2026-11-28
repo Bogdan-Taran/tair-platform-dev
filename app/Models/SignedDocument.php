@@ -37,6 +37,23 @@ class SignedDocument extends Model
             ->where(fn (Builder $expires) => $expires->whereNull('expires_at')->orWhere('expires_at', '>', $date));
     }
 
+    public function athleteName(): string
+    {
+        return $this->snapshotName('athlete', $this->child ?? $this->user);
+    }
+
+    public function signerName(): string
+    {
+        return $this->snapshotName('signer', $this->user);
+    }
+
+    private function snapshotName(string $key, Child|User $fallback): string
+    {
+        $person = $this->snapshot[$key] ?? $fallback->only(['lastname', 'firstname', 'patronymic']);
+
+        return implode(' ', array_filter([$person['lastname'] ?? null, $person['firstname'] ?? null, $person['patronymic'] ?? null]));
+    }
+
     public function statusLabel(): string
     {
         return $this->revoked_at ? ($this->kind === 'consent' ? 'Отозвано' : 'Прекращён') : ($this->expires_at?->lte(now()) ? 'Истёк' : 'Действует');
