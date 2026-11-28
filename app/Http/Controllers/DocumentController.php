@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Child;
 use App\Models\DocumentTemplate;
 use App\Models\SignedDocument;
 use App\Models\User;
 use App\Support\DocumentSnapshot;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -49,7 +51,10 @@ class DocumentController extends Controller
         $child = empty($data['child_id']) ? null : $request->user()->children()->whereNull('archived_at')->findOrFail($data['child_id']);
         $representation = $data['representation'] ?? null;
         $snapshot = DocumentSnapshot::build($template, $request->user(), $child, $representation);
-        $checksum = DocumentSnapshot::checksum($snapshot);
+        $previous = $template->kind === 'contract'
+            ? $this->athleteContracts($request->user(), $child)->latest('id')->first()
+            : null;
+        $checksum = DocumentSnapshot::checksum($snapshot, $previous?->id);
 
         return view('documents.preview', compact('template', 'children', 'child', 'representation', 'snapshot', 'checksum'));
     }
@@ -63,12 +68,21 @@ class DocumentController extends Controller
         $data = $request->validate(['agreement' => ['accepted'], 'preview_checksum' => ['required', 'string', 'size:64'], 'child_id' => ['nullable', 'integer'], 'representation' => ['nullable', 'string', 'max:500']]);
         $document = DB::transaction(function () use ($request, $template, $data) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
-            $child = empty($data['child_id']) ? null : $user->children()->whereNull('archived_at')->findOrFail($data['child_id']);
+            $child = empty($data['child_id']) ? null : $user->children()->whereNull('archived_at')->lockForUpdate()->findOrFail($data['child_id']);
             if ($child && empty($data['representation'])) {
                 throw ValidationException::withMessages(['representation' => 'Укажите основание законного представительства.']);
             }
             $subject = $child ? 'child:'.$child->id : 'self';
-            $existing = SignedDocument::where('user_id', $user->id)->where('document_template_id', $template->id)->where('subject_key', $subject)->first();
+            $previous = null;
+            if ($template->kind === 'contract') {
+                $contracts = $this->athleteContracts($user, $child);
+                $existing = (clone $contracts)->activeAt(now())->latest('id')->lockForUpdate()->first();
+                $previous = $contracts->latest('id')->lockForUpdate()->first();
+            } else {
+                $existing = SignedDocument::where('user_id', $user->id)
+                    ->where('document_template_id', $template->id)->where('subject_key', $subject)->first();
+            }
+
             if ($existing) {
                 return $existing;
             }
@@ -76,15 +90,16 @@ class DocumentController extends Controller
                 throw ValidationException::withMessages(['agreement' => 'Сначала заполните паспортные данные в профиле.']);
             }
             $snapshot = DocumentSnapshot::build($template, $user, $child, $data['representation'] ?? null);
-            if (! hash_equals(DocumentSnapshot::checksum($snapshot), $data['preview_checksum'])) {
+            if (! hash_equals(DocumentSnapshot::checksum($snapshot, $previous?->id), $data['preview_checksum'])) {
                 throw ValidationException::withMessages(['agreement' => 'Данные изменились. Обновите предварительный просмотр документа перед подтверждением.']);
             }
-            $reference = now()->format('Ymd').'-'.$user->id.'-'.Str::upper(Str::random(8));
+            $signedAt = now();
+            $reference = $signedAt->format('Ymd').'-'.$user->id.'-'.Str::upper(Str::random(8));
             $snapshot['body'] = str_replace('Номер будет присвоен при подтверждении', $reference, $snapshot['body']);
             $snapshot['number'] = $reference;
             $document = SignedDocument::create(['user_id' => $user->id, 'document_template_id' => $template->id, 'child_id' => $child?->id, 'subject_key' => $subject,
                 'kind' => $template->kind, 'title' => $template->title, 'version' => $template->version, 'snapshot' => $snapshot, 'checksum' => hash('sha256', json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)),
-                'confirmation_method' => 'authenticated_checkbox', 'ip_address' => $request->ip(), 'signed_at' => now(), 'expires_at' => $template->validity_mode === 'month_end' ? now()->endOfMonth() : ($template->valid_days ? now()->addDays($template->valid_days) : null)]);
+                'confirmation_method' => 'authenticated_checkbox', 'ip_address' => $request->ip(), 'signed_at' => $signedAt, 'expires_at' => $template->expiresAt($signedAt)]);
             if ($template->kind === 'contract') {
                 $contract = $user->contracts()->create(['sign_date' => $document->signed_at, 'ip_address' => $request->ip()]);
                 $document->update(['contract_id' => $contract->id]);
@@ -95,6 +110,16 @@ class DocumentController extends Controller
         });
 
         return redirect()->route('documents.show', $document)->with('status', 'Подтверждение сохранено.');
+    }
+
+    /** @return Builder<SignedDocument> */
+    private function athleteContracts(User $user, ?Child $child): Builder
+    {
+        $contracts = SignedDocument::where('kind', 'contract');
+
+        return $child
+            ? $contracts->where('child_id', $child->id)
+            : $contracts->where('user_id', $user->id)->where('subject_key', 'self');
     }
 
     private function authorizeDocument(Request $request, SignedDocument $document): void

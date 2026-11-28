@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,8 +30,15 @@ class SignedDocument extends Model
         return $this->belongsTo(Child::class);
     }
 
+    #[Scope]
+    protected function activeAt(Builder $query, CarbonInterface $date): Builder
+    {
+        return $query->whereNull('revoked_at')
+            ->where(fn (Builder $expires) => $expires->whereNull('expires_at')->orWhere('expires_at', '>', $date));
+    }
+
     public function statusLabel(): string
     {
-        return $this->revoked_at ? ($this->kind === 'consent' ? 'Отозвано' : 'Прекращён') : ($this->expires_at?->isPast() ? 'Истёк' : 'Действует');
+        return $this->revoked_at ? ($this->kind === 'consent' ? 'Отозвано' : 'Прекращён') : ($this->expires_at?->lte(now()) ? 'Истёк' : 'Действует');
     }
 }

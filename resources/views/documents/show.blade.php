@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('main-content')<main class="main account-form"><h1>{{ $document->title }}</h1>@include('components.form-feedback')
 <p><a href="{{ route('documents.pdf',$document) }}">Скачать PDF</a></p><p>№ {{ $document->id }} · версия {{ $document->version }} · {{ $document->statusLabel() }}</p><p>Подтверждён {{ $document->signed_at->format('d.m.Y H:i:s') }}</p>
-@if($document->expires_at)<p>Срок действия до {{ $document->expires_at->format('d.m.Y') }}</p>@endif
+@if($document->expires_at)<p>Срок действия до {{ $document->expires_at->copy()->setTimezone(config('documents.club_timezone'))->format('d.m.Y') }}</p>@endif
 @php($snapshot=$document->snapshot)
 <p>Подписант: {{ implode(' ', array_filter(collect($snapshot['signer'] ?? [])->only(['lastname','firstname','patronymic'])->all())) }}</p>
 <p>Спортсмен: {{ implode(' ', array_filter(collect($snapshot['athlete'] ?? [])->only(['lastname','firstname','patronymic'])->all())) }}</p>
