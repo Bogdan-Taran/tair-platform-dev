@@ -13,6 +13,11 @@ class SignedDocument extends Model
 {
     use HasFactory;
 
+    public const CONFIRMATION_METHODS = [
+        'authenticated_checkbox' => 'Отметка в кабинете',
+        'password_and_checkbox' => 'Пароль и отметка согласия',
+    ];
+
     protected $fillable = ['user_id', 'document_template_id', 'child_id', 'contract_id', 'subject_key', 'kind', 'title', 'version', 'snapshot', 'checksum', 'confirmation_method', 'ip_address', 'signed_at', 'expires_at'];
 
     protected function casts(): array
@@ -52,6 +57,11 @@ class SignedDocument extends Model
         $person = $this->snapshot[$key] ?? $fallback->only(['lastname', 'firstname', 'patronymic']);
 
         return implode(' ', array_filter([$person['lastname'] ?? null, $person['firstname'] ?? null, $person['patronymic'] ?? null]));
+    }
+
+    public function confirmationMethodLabel(): string
+    {
+        return self::CONFIRMATION_METHODS[$this->confirmation_method] ?? 'Способ не указан';
     }
 
     public function statusLabel(): string

@@ -14,24 +14,121 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
 {
     public function registry(Request $request): View
     {
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:150'], 'kind' => ['nullable', Rule::in(['contract', 'consent'])]]);
-        $query = SignedDocument::with(['user', 'child'])->when($filters['kind'] ?? null, fn ($q, $kind) => $q->where('kind', $kind));
-        if (! empty($filters['q'])) {
-            $search = $filters['q'];
-            $query->whereHas('user', fn ($q) => $q->where(fn ($p) => $p->whereLike('lastname', '%'.$search.'%')->orWhereLike('firstname', '%'.$search.'%')->orWhereLike('phone', '%'.$search.'%')));
+        $filters = $this->registryFilters($request);
+        $documents = $this->registryQuery($filters)->paginate(20)->withQueryString();
+
+        return view('admin.documents', compact('documents', 'filters'));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $this->registryFilters($request);
+        $query = $this->registryQuery($filters);
+        AuditLog::record('document_registry.exported', 'signed_document', details: [
+            'filters' => array_keys(array_filter($filters)),
+        ]);
+
+        return response()->streamDownload(function () use ($query) {
+            $output = fopen('php://output', 'wb');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, ['Номер', 'Тип', 'Статус', 'Субъект', 'Подписант', 'Подтверждён', 'Способ'], ';', '"', '');
+
+            foreach ($query->lazy(250) as $document) {
+                $row = [
+                    $document->snapshot['number'] ?? (string) $document->id,
+                    $document->kind === 'contract' ? 'Договор' : 'Согласие на ПДн',
+                    $document->statusLabel(),
+                    $document->athleteName(),
+                    $document->signerName(),
+                    $document->signed_at->copy()->setTimezone(config('documents.club_timezone'))->format('d.m.Y H:i:s'),
+                    $document->confirmationMethodLabel(),
+                ];
+                $row = array_map(static fn (string $value): string => preg_match('/^\s*[=+@-]|^[\t\r\n]/u', $value) ? "'".$value : $value, $row);
+                fputcsv($output, $row, ';', '"', '');
+            }
+
+            fclose($output);
+        }, 'tair-documents.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+    }
+
+    private function registryFilters(Request $request): array
+    {
+        return $request->validate([
+            'q' => ['nullable', 'string', 'max:150'],
+            'kind' => ['nullable', Rule::in(['contract', 'consent'])],
+            'status' => ['nullable', Rule::in(['active', 'expired', 'revoked'])],
+            'method' => ['nullable', Rule::in(array_keys(SignedDocument::CONFIRMATION_METHODS))],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
+            'sort' => ['nullable', Rule::in(['signed', 'updated', 'status'])],
+        ]);
+    }
+
+    /** @return Builder<SignedDocument> */
+    private function registryQuery(array $filters): Builder
+    {
+        $query = SignedDocument::with(['user', 'child']);
+        foreach (['kind' => 'kind', 'method' => 'confirmation_method'] as $filter => $column) {
+            if (! empty($filters[$filter])) {
+                $query->where($column, $filters[$filter]);
+            }
         }
 
-        return view('admin.documents', ['documents' => $query->latest('signed_at')->paginate(20)->withQueryString()]);
+        $search = trim($filters['q'] ?? '');
+        if ($search !== '') {
+            $phone = preg_match('/^[+\d()\s-]+$/D', $search) ? preg_replace('/\D/', '', $search) : '';
+            $terms = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY);
+            $nameMatches = static function (Builder $people) use ($terms): void {
+                foreach ($terms as $term) {
+                    $people->where(fn (Builder $names) => $names->whereLike('lastname', '%'.$term.'%')
+                        ->orWhereLike('firstname', '%'.$term.'%')->orWhereLike('patronymic', '%'.$term.'%'));
+                }
+            };
+            $query->where(function (Builder $documents) use ($phone, $nameMatches) {
+                if ($phone !== '') {
+                    $documents->whereHas('user', fn (Builder $people) => $people->whereLike('phone', '%'.$phone.'%'));
+                } else {
+                    $documents->whereHas('child', $nameMatches)
+                        ->orWhere(fn (Builder $self) => $self->whereNull('child_id')->whereHas('user', $nameMatches));
+                }
+            });
+        }
+
+        $now = now();
+        match ($filters['status'] ?? null) {
+            'active' => $query->activeAt($now),
+            'expired' => $query->whereNull('revoked_at')->where('expires_at', '<=', $now),
+            'revoked' => $query->whereNotNull('revoked_at'),
+            default => null,
+        };
+
+        foreach (['from' => '>=', 'to' => '<'] as $filter => $operator) {
+            if (! empty($filters[$filter])) {
+                $boundary = Carbon::parse($filters[$filter], config('documents.club_timezone'))->startOfDay();
+                if ($filter === 'to') {
+                    $boundary->addDay();
+                }
+                $query->where('signed_at', $operator, $boundary->setTimezone(config('app.timezone')));
+            }
+        }
+
+        if (($filters['sort'] ?? null) === 'status') {
+            $query->orderByRaw('CASE WHEN revoked_at IS NOT NULL THEN 0 WHEN expires_at <= ? THEN 1 ELSE 2 END', [$now]);
+        }
+
+        return $query->latest(($filters['sort'] ?? null) === 'updated' ? 'updated_at' : 'signed_at')->latest('id');
     }
 
     public function index(Request $request): View

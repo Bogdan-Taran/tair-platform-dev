@@ -1,3 +1,43 @@
 @extends('layouts.app')
-@section('main-content')<main class="main account-form"><h1>Договоры и согласия</h1><form method="get"><label for="doc-q">Подписант или телефон</label><input id="doc-q" name="q" value="{{ request('q') }}"><label for="doc-kind">Вид документа</label><select id="doc-kind" name="kind"><option value="">Все</option><option value="contract" @selected(request('kind')==='contract')>Договоры</option><option value="consent" @selected(request('kind')==='consent')>Согласия на ПДн</option></select><button>Найти</button></form>
-@forelse($documents as $document)<article class="account-record"><h2><a href="{{ route('documents.show',$document) }}">{{ $document->title }} № {{ $document->id }}</a></h2><p>{{ $document->user->lastname }} {{ $document->user->firstname }} · {{ $document->signed_at->format('d.m.Y H:i') }} · {{ $document->statusLabel() }}</p></article>@empty<p>Документы не найдены.</p>@endforelse {{ $documents->links() }}<a href="{{ route('admin.dashboard') }}">В кабинет администратора</a></main>@endsection
+
+@section('main-content')
+    <main class="main account-form">
+        <h1>Реестр документов</h1>
+        <form method="get">
+            <label for="doc-q">ФИО субъекта или телефон подписанта</label>
+            <input id="doc-q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="150">
+            @foreach([
+                'kind' => ['Тип', ['contract' => 'Договор', 'consent' => 'Согласие на ПДн']],
+                'status' => ['Статус', ['active' => 'Действует', 'expired' => 'Истёк', 'revoked' => 'Прекращён или отозван']],
+                'method' => ['Способ подтверждения', \App\Models\SignedDocument::CONFIRMATION_METHODS],
+                'sort' => ['Сортировка', ['signed' => 'По дате подтверждения', 'updated' => 'По дате обновления', 'status' => 'По статусу']],
+            ] as $field => [$label, $options])
+                <label for="doc-{{ $field }}">{{ $label }}</label>
+                <select id="doc-{{ $field }}" name="{{ $field }}">
+                    @if($field !== 'sort')<option value="">Все</option>@endif
+                    @foreach($options as $value => $title)
+                        <option value="{{ $value }}" @selected(($filters[$field] ?? '') === $value)>{{ $title }}</option>
+                    @endforeach
+                </select>
+            @endforeach
+            <label for="doc-from">Подтверждён с</label>
+            <input id="doc-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}">
+            <label for="doc-to">Подтверждён по</label>
+            <input id="doc-to" type="date" name="to" value="{{ $filters['to'] ?? '' }}">
+            <button>Найти</button>
+        </form>
+        <p><a href="{{ route('admin.documents.export', array_filter($filters)) }}">Выгрузить результаты CSV</a></p>
+        @forelse($documents as $document)
+            <article class="account-record">
+                <h2><a href="{{ route('documents.show', $document) }}">{{ $document->title }} № {{ $document->snapshot['number'] ?? $document->id }}</a></h2>
+                <p>{{ $document->athleteName() }} · {{ $document->statusLabel() }}</p>
+                <p>Подписант {{ $document->signerName() }} · {{ $document->signed_at->copy()->setTimezone(config('documents.club_timezone'))->format('d.m.Y H:i') }} · {{ $document->confirmationMethodLabel() }}</p>
+                <p>IP {{ $document->ip_address }}</p>
+            </article>
+        @empty
+            <p>Документы не найдены.</p>
+        @endforelse
+        {{ $documents->links() }}
+        <a href="{{ route('admin.dashboard') }}">В кабинет администратора</a>
+    </main>
+@endsection

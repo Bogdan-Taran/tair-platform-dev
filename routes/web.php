@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:manage roles')->prefix('admin')->name('admin.')->group(function () {
         Route::get('documents', [DocumentController::class, 'registry'])->name('documents');
+        Route::get('documents/export', [DocumentController::class, 'export'])->middleware('throttle:6,1')->name('documents.export');
         Route::get('export', [AdminDashboardController::class, 'export'])->name('export');
         Route::get('templates', [DocumentTemplateController::class, 'index'])->name('templates.index');
         Route::post('templates', [DocumentTemplateController::class, 'store'])->name('templates.store');
