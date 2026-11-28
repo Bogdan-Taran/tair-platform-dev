@@ -12,6 +12,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('tair:notify-athlete-majority')->dailyAt('08:00')->timezone(config('documents.club_timezone'))->withoutOverlapping();
+
 Schedule::command('tair:backup-database')->everyTwoHours()->withoutOverlapping();
 
 Artisan::command('tair:grant-superadmin {user : ID of an active existing administrator}', function () {

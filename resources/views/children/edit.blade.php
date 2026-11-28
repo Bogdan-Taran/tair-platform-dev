@@ -6,6 +6,13 @@
 <p>Спортсмен достиг совершеннолетия. Карточка доступна для просмотра.</p>
 <p>{{ $child->lastname }} {{ $child->firstname }} {{ $child->patronymic }} · {{ $child->birthdate }}</p>
 <p>{{ $child->branch?->branch_name }}</p>
+@if(!$child->archived_at)
+<form method="post" action="{{ route('athlete-invitation.store', $child) }}">
+    @csrf
+    <label>Почта спортсмена <input type="email" name="email" value="{{ old('email') }}" required></label>
+    <button>Передать доступ спортсмену</button>
+</form>
+@endif
 <a href="{{ route('dashboard') }}">Вернуться в кабинет</a>
 @else
 <form method="post" action="{{ $child->exists ? route('children.update',$child) : route('store-child') }}">

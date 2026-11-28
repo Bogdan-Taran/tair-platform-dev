@@ -62,6 +62,11 @@ class Child extends Model
         });
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(AthleteInvitation::class);
+    }
+
     public function measurements(): HasMany
     {
         return $this->hasMany(AthleteMeasurement::class)->latest('measured_on')->latest('id');

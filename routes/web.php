@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AthleteInvitationController;
 use App\Http\Controllers\AthleteMeasurementController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\ChildController;
@@ -52,7 +53,13 @@ Route::get('/summer-camp-beret', function () {
     return view('summer-camp-beret');
 });
 
+Route::get('/athlete-invitation/{token}', [AthleteInvitationController::class, 'show'])
+    ->where('token', '[a-zA-Z0-9]{64}')->middleware('throttle:20,1')->name('athlete-invitation.show');
+
 Route::middleware('auth')->group(function () {
+    Route::post('/athlete-card/{child}/invitation', [AthleteInvitationController::class, 'store'])->middleware('throttle:4,10')->name('athlete-invitation.store');
+    Route::post('/athlete-invitation/{token}', [AthleteInvitationController::class, 'accept'])
+        ->where('token', '[a-zA-Z0-9]{64}')->middleware('throttle:10,1')->name('athlete-invitation.accept');
     Route::post('/athlete-card', [ChildController::class, 'createOwn'])->name('athlete-card.store');
     Route::post('/athlete-card/{child}/measurements', [AthleteMeasurementController::class, 'store'])->name('athlete-card.measurements');
     Route::get('/children/{child}/edit', [ChildController::class, 'edit'])->name('children.edit');
