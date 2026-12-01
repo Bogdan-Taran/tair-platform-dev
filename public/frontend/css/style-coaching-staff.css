@@ -108,6 +108,7 @@ h1 {
     font-weight: lighter;
     letter-spacing: 1px;
     line-height: 18px;
+    z-index: 1;
 }
 
 .trainer-quote-yaroslav{
@@ -152,11 +153,12 @@ h1 {
         clip-path: none;
     }
     .trainer-yaroslav-image-container img {
-        right: -15%;
-        height: 36vh;
+        right: -50%;
+        height: 55vh;
     }
     .trainer-text-container p {
          letter-spacing: normal;
+        z-index: 1;
     }
 
     .section-trainer-quote{
@@ -238,8 +240,8 @@ h1 {
         width: auto;
     }
     .trainer-irina-image-container img {
-        height: 32vh;
-        left: -12vw;
+        height: 38vh;
+        left: -20vw;
     }
     .trainer-quote-irina{
         background-size: cover;
@@ -428,6 +430,9 @@ h1 {
 .trainer-quote-savely{
     background: url('../src/img/coaching-staff/trainers-instructors-quote-savely.jpg') no-repeat;
 }
+.trainer-quote-alexandra{
+    background: url('../src/img/coaching-staff/trainer-quote-alexandra.jpg') no-repeat;
+}
 .header-text-trainers-instructors-savely{
 grid-template-columns: 1fr 1fr;
 }
@@ -501,6 +506,7 @@ grid-template-columns: 1fr 1fr;
     line-height: 1.4;
     text-transform: uppercase;
     overflow-wrap: anywhere;
+    z-index: 1;
 }
 
 .trainers-instructors-info .team-role {
@@ -551,7 +557,7 @@ grid-template-columns: 1fr 1fr;
     width: auto;
     height: 55vh;
     max-width: 100%;
-    object-fit: contain;
+    object-fit: cover;
     object-position: center bottom;
     transform: translateX(-50%);
     z-index: 2;
@@ -650,8 +656,17 @@ grid-template-columns: 1fr 1fr;
     }
 
     .team-support-portrait img {
-        height: 21rem;
-        max-width: 100%;
+        position: absolute;
+        bottom: 0;
+        /* left: 50%; */
+        width: auto;
+        /* height: 55vh; */
+        max-width: none;
+        object-fit: cover;
+        z-index: 2;
+        /* object-position: center bottom; */
+        transform: translateX(-50%);
+        z-index: 0;
     }
 
     .team-support-info {
