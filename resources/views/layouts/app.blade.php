@@ -24,6 +24,7 @@
 
 
     <link rel="stylesheet" href="{{ asset('frontend/css/auth-forms.css') }}">
+    <link rel="stylesheet" href="{{ asset('frontend/css/contracts-mvp.css') }}">
     @stack('styles')
 
     <!-- Scripts -->
@@ -34,10 +35,27 @@
 @include('layouts.navigation')
 
 @auth
-    <div class="sidenav">
-        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Профиль</a>
-        <a href="{{ route('documents') }}" class="{{ request()->routeIs('documents') ? 'active' : '' }}">Документы</a>
-    </div>
+    <nav class="sidenav contracts-navigation" aria-label="Личный кабинет">
+        @if(auth()->user()->canManageClub())
+            @php($links = [
+                ['admin.dashboard', 'Кабинет'],
+                ['admin.participants', 'Участники'],
+                ['admin.documents', 'Документы'],
+                ['admin.club', 'Филиалы и группы'],
+            ])
+            @can('manage roles')
+                @php($links[] = ['admin.access.index', 'Доступы'])
+            @endcan
+        @elseif(auth()->user()->hasRole('trainer'))
+            @php($links = [['coach.athletes', 'Мои спортсмены'], ['profile.edit', 'Профиль']])
+        @else
+            @php($links = [['dashboard', 'Профиль'], ['documents', 'Документы']])
+        @endif
+        @foreach($links as [$name, $label])
+            @php($active = request()->routeIs($name, $name.'.*'))
+            <a href="{{ route($name) }}" @class(['active' => $active]) @if($active) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
 @endauth
 
 @guest

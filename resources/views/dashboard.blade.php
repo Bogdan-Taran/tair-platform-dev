@@ -34,10 +34,18 @@
                         </div>
                     </div>
                     <div class="children-info">
+                        @if($athleteCard)
+                            <p><a href="{{ route('children.edit', $athleteCard) }}">Моя карточка спортсмена</a></p>
+                        @else
+                            <form method="post" action="{{ route('athlete-card.store') }}">
+                                @csrf
+                                <button class="add-child-btn">Я спортсмен</button>
+                            </form>
+                        @endif
                         <h3 class="block-header">Дети</h3>
                         @forelse($user_children as $child)
                         <div class="child-item">
-                            <a href="{{ route('children.edit',$child) }}">{{ $child->archived_at ? 'Архив — восстановить' : 'Редактировать' }}</a><h4 class="child-fio">{{ $child->firstname }} {{ $child->lastname }} {{ $child->patronymic }}</h4>
+                            <a href="{{ route('children.edit',$child) }}">{{ $child->isAdult() ? 'Просмотреть карточку' : ($child->archived_at ? 'Архив — восстановить' : 'Редактировать') }}</a><h4 class="child-fio">{{ $child->firstname }} {{ $child->lastname }} {{ $child->patronymic }}</h4>
                             <div class="property-info-block">
                                 <p class="property-text">Дата рождения</p>
                                 <p class="info-text">{{ \Carbon\Carbon::parse($child->birthdate)->format('d.m.Y') }}г.</p>
@@ -50,55 +58,20 @@
 
                     </div>
                 </div>
-                <div class="my-branch-info">
-                    <h3 class="block-header">Мой филиал</h3>
-                    <div class="branch-info-section">
-                        <div class="branch-info-box">
-                            <div class="property-info-block">
-                                <img src="{{ url('frontend/src/assets/point-icon.png')}}" alt="Иконка локации"
-                                     class="property-icons">
-                                <p>Пр. Академический, 17</p>
-                            </div>
-                            <div class="property-info-block">
-                                <img src="{{ url('frontend/src/assets/coach-icon.png')}}" alt="Иконка тренера"
-                                     class="property-icons">
-                                <div class="flex-col">
-                                    <p>Ярослав Таран</p>
-                                    <p>Максим Кашников</p>
-                                </div>
-                            </div>
-                            <div class="branch-phone">
-                                <img src="{{ url('frontend/src/assets/phone-icon.png')}}" alt="Иконка телефона"
-                                     class="property-icons">
-                                <p>8-952-889-45-15</p>
-                            </div>
-                        </div>
-                        <div class="branch-photo"><img
-                                src="{{ url('frontend/src/img/halls-adventure/photo-academ2.png')}}" alt="Тренировка"
-                                class="photo-img"></div>
-                    </div>
-                    <h4 class="block text-start">Направления:</h4>
-                    <div class="branch-directions">
-                        <p>ММА</p>
-                        <p>СМЕШАННЫЕ ЕДИНОБОРТСВА</p>
-                        <p>БОРЬБА</p>
-                        <p>ЕДИНОБОРСТВА</p>
-                        <p>ОФП</p>
-                        <p>РУКОПАШНЫЙ БОЙ</p>
-                        <p>ПАНКРАТИОН</p>
-                        <p>АБСОЛЮТНЫЙ РЕАЛЬНЫЙ БОЙ</p>
-                        <p>СРЕДСТВА ЗАЩИТЫ И САМООБОРОНЫ</p>
-                        <p>АРБ</p>
-                    </div>
-                    <h4 class="block text-center">Проложить маршрут</h4>
-
-                </div>
             </div>
-            <div class="schedule-block">
-                <h3 class="block-header">
-                    Расписание
-                </h3>
-            </div>
+            <section class="schedule-block account-form">
+                <h2 class="block-header">Расписание</h2>
+                @if($athleteCard?->currentEnrollment)
+                    @php($group = $athleteCard->currentEnrollment->trainingGroup)
+                    <p>{{ $group->name }}</p>
+                    @include('components.group-lessons', ['lessons' => $group->lessons])
+                @elseif($athleteCard)
+                    <p>Администратор ещё не назначил вам группу.</p>
+                @endif
+                @if($user_children->isNotEmpty())
+                    <p>Расписание детей доступно в их карточках.</p>
+                @endif
+            </section>
         </div>
 
     </main>

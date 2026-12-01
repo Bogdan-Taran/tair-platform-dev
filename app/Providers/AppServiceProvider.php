@@ -20,10 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('manage roles', fn ($user) => $user->hasRole('admin'));
+        Gate::define('manage club', fn ($user) => $user->canManageClub());
+        Gate::define('manage roles', fn ($user) => $user->hasRole('superadmin'));
+        Gate::define('view coaching roster', fn ($user) => $user->hasRole('trainer'));
 
-        Gate::before(function ($user, $ability) {
-            return $user->hasRole('admin') ? true : null;
-        });
+        Gate::before(fn ($user) => $user->hasRole('superadmin') ? true : null);
     }
 }

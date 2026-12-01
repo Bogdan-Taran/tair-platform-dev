@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
+use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -21,6 +22,12 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get('email-code', [EmailCodeController::class, 'create'])->name('email-code.create');
+    Route::post('email-code', [EmailCodeController::class, 'send'])->middleware('throttle:10,10')->block(15, 5)->name('email-code.send');
+    Route::post('email-code/verify', [EmailCodeController::class, 'verify'])->middleware('throttle:20,10')->block(15, 5)->name('email-code.verify');
+    Route::get('email-code/register', [EmailCodeController::class, 'profile'])->name('email-code.profile');
+    Route::post('email-code/register', [EmailCodeController::class, 'register'])->middleware('throttle:5,10')->block(15, 5)->name('email-code.register');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

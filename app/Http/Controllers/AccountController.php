@@ -11,15 +11,19 @@ class AccountController extends Controller
     public function dashboard()
     {
         $current_user = auth()->user();
-        if ($current_user->hasRole('admin')) {
+        if ($current_user->canManageClub()) {
             return redirect()->route('admin.dashboard');
+        }
+        if ($current_user->hasRole('trainer')) {
+            return redirect()->route('coach.athletes');
         }
         if (! $current_user->can('show my children')) {
             abort(403, 'У вас нет прав для просмотра списка детей');
         }
-        $user_children = $current_user->children;
+        $user_children = $current_user->children()->whereNull('athlete_user_id')->get();
+        $athleteCard = $current_user->athleteCard()->with('currentEnrollment.trainingGroup.lessons')->first();
 
-        return view('dashboard', compact('current_user', 'user_children'));
+        return view('dashboard', compact('current_user', 'user_children', 'athleteCard'));
     }
 
     public function documents()

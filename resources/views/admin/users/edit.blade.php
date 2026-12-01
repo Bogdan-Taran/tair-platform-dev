@@ -10,20 +10,18 @@
             @foreach(['firstname'=>'Имя','lastname'=>'Фамилия','patronymic'=>'Отчество','email'=>'Почта','phone'=>'Телефон','birthdate'=>'Дата рождения'] as $name=>$label)
                 <label for="user-{{ $name }}">{{ $label }}</label><input id="user-{{ $name }}" name="{{ $name }}"
                                                                          type="{{ $name==='birthdate'?'date':($name==='email'?'email':'text') }}"
-                                                                         value="{{ old($name,$person->$name) }}" @required($name!=='patronymic')>
+                                                                         value="{{ old($name,$person->$name) }}" @required(! in_array($name, ['patronymic', 'phone'], true))>
             @endforeach
             <label for="user-type">Тип профиля</label><select id="user-type"
                                                               name="account_type">@foreach(['parent'=>'Родитель','athlete'=>'Взрослый спортсмен'] as $value=>$label)
                     <option
                         value="{{ $value }}" @selected(old('account_type',$person->account_type)===$value)>{{ $label }}</option>
                 @endforeach</select>
-            <label for="user-role">Роль</label><select id="user-role"
-                                                       name="role">@foreach(['user'=>'Пользователь','admin'=>'Администратор'] as $value=>$label)
-                    <option
-                        value="{{ $value }}" @selected(old('role',$person->exists && $person->hasRole('admin')?'admin':'user')===$value)>{{ $label }}</option>
-                @endforeach</select>
             <button>Сохранить</button>
             <a href="{{ route('admin.users.index') }}">К списку</a></form>
+        @if($person->exists && $person->passportDetail)
+            <p><a href="{{ route('admin.users.passport', $person) }}">Просмотреть паспортные реквизиты</a></p>
+        @endif
         @if($person->exists)
             <form method="post" action="{{ route('admin.users.invite',$person) }}">@csrf
                 <button>Отправить ссылку установки пароля</button>

@@ -19,7 +19,7 @@ class DocumentTemplateController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate(['kind' => ['required', Rule::in(['contract', 'consent'])], 'version' => ['required', 'string', 'max:80', Rule::unique('document_templates')->where('kind', $request->input('kind'))], 'title' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'min:30', 'max:100000'], 'validity_mode' => ['required', Rule::in(['days', 'month_end', 'none'])], 'valid_days' => ['nullable', 'integer', 'min:1', 'max:3650']]);
+        $data = $request->validate(['kind' => ['required', Rule::in(['contract', 'consent'])], 'version' => ['required', 'string', 'max:80', Rule::unique('document_templates')->where('kind', $request->input('kind'))], 'title' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'min:30', 'max:100000'], 'validity_mode' => ['required', Rule::in(['calendar_year', 'days', 'month_end', 'none'])], 'valid_days' => ['nullable', 'integer', 'min:1', 'max:3650']]);
         if ($data['kind'] === 'contract' && $data['validity_mode'] === 'none') {
             return back()->withInput()->withErrors(['validity_mode' => 'Укажите срок договора.']);
         }

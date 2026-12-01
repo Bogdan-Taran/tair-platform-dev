@@ -1,0 +1,181 @@
+:root {
+    --contracts-canvas: #690508;
+    --contracts-surface: #141414;
+    --contracts-field: #191919;
+    --contracts-border: #575151;
+    --contracts-primary: #a51620;
+    --contracts-hover: #bd2531;
+    --contracts-focus: #ffb1b6;
+}
+
+.auth-page {
+    background-color: var(--contracts-canvas);
+}
+
+.contracts-auth {
+    box-sizing: border-box;
+    width: min(100%, 36rem);
+    color: #fff;
+    background: #000;
+    border: 1px solid var(--contracts-border);
+    border-radius: 24px;
+    padding: clamp(1.25rem, 5vw, 2rem);
+}
+
+.contracts-navigation {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .5rem;
+}
+
+.contracts-navigation a {
+    font-size: .9375rem;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+.account-form {
+    box-sizing: border-box;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+
+.account-form h1 {
+    font: 600 clamp(1.625rem, 5vw, 2.125rem)/1.24 Montserrat, sans-serif;
+    margin: 0 0 1rem;
+}
+
+.account-form h2 {
+    font: 600 clamp(1.125rem, 4vw, 1.375rem)/1.35 Montserrat, sans-serif;
+    margin: 1rem 0 .5rem;
+}
+
+.account-form p {
+    line-height: 1.55;
+    margin-block: .5rem;
+}
+
+.account-form label {
+    line-height: 1.4;
+}
+
+.account-form input:not([type="checkbox"]),
+.account-form select,
+.account-form textarea {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    margin-block: .35rem .75rem;
+    border-color: var(--contracts-border);
+    border-radius: 12px;
+    background: var(--contracts-field);
+}
+
+.account-form input[type="checkbox"] {
+    accent-color: var(--contracts-primary);
+}
+
+.account-form button {
+    min-height: 44px;
+    background: var(--contracts-primary);
+    border-radius: 12px;
+}
+
+.account-form button:hover {
+    background: var(--contracts-hover);
+}
+
+.account-form :focus-visible,
+.contracts-navigation :focus-visible {
+    outline: 2px solid var(--contracts-focus);
+    outline-offset: 3px;
+}
+
+.account-form .account-record {
+    background: var(--contracts-surface);
+    border-color: var(--contracts-border);
+    border-radius: 16px;
+}
+
+.account-form .contracts-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-items: end;
+    gap: .5rem 1rem;
+    max-width: none;
+    padding: 1rem;
+    border: 1px solid var(--contracts-border);
+    border-radius: 16px;
+    background: var(--contracts-surface);
+}
+
+.contracts-filters label,
+.contracts-filters input,
+.contracts-filters select,
+.contracts-filters button {
+    margin-bottom: 0;
+}
+
+.contracts-filter-search {
+    grid-column: 1 / -1;
+}
+
+.contract-status {
+    display: inline-block;
+    vertical-align: middle;
+    min-height: 1.75rem;
+    padding: .25rem .75rem;
+    border-radius: 8px;
+    color: #e0d6d7;
+    background: #282526;
+    font-size: .8125rem;
+}
+
+.contract-status[data-status="active"] {
+    background: #163b2b;
+    color: #a5eac5;
+}
+
+.contract-status[data-status="revoked"] {
+    background: #4b1b20;
+    color: #ffc3c6;
+}
+
+.account-form .document-body {
+    background: #faf8f6;
+    color: #201818;
+    border-radius: 12px;
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+@media (max-width: 48rem) {
+    .account-form {
+        margin-inline: .75rem;
+        padding-inline: 1rem;
+    }
+
+    .contracts-navigation {
+        position: static;
+        width: auto;
+        height: auto;
+        padding: .5rem .75rem;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .contracts-navigation a,
+    .contracts-navigation a.active {
+        font-size: .875rem;
+        border-radius: 12px;
+    }
+
+    .contracts-navigation + .main {
+        margin-left: 0;
+    }
+
+    .contracts-navigation + .account-form {
+        margin-left: .75rem;
+    }
+}
