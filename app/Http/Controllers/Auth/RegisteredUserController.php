@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisteredUserController extends Controller
 {
@@ -37,12 +38,21 @@ class RegisteredUserController extends Controller
             return $user;
         });
 
-        event(new Registered($user));
         Auth::login($user);
         $request->session()->regenerate();
 
+        $redirect = route('dashboard', absolute: false);
+
+        try {
+            event(new Registered($user));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+            $request->session()->flash('verification-delivery-failed', true);
+            $redirect = route('verification.notice', absolute: false);
+        }
+
         return $request->expectsJson()
-            ? response()->json(['status' => 'success', 'redirect' => route('dashboard', absolute: false)], 201)
-            : redirect()->route('dashboard');
+            ? response()->json(['status' => 'success', 'redirect' => $redirect], 201)
+            : redirect($redirect);
     }
 }

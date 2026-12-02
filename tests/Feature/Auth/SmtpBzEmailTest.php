@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -66,6 +67,35 @@ class SmtpBzEmailTest extends TestCase
             ->assertSessionHas('email_code_challenge');
 
         Http::assertSentCount(2);
+    }
+
+    public function test_verification_link_can_be_resent_after_provider_failure(): void
+    {
+        $user = User::factory()->unverified()->create();
+        Http::fake([
+            self::ENDPOINT => Http::sequence()
+                ->pushStatus(503)
+                ->push(['result' => true]),
+        ]);
+
+        $this->actingAs($user)->from(route('verification.notice'))
+            ->post(route('verification.send'))
+            ->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('verification-delivery-failed');
+        $this->get(route('verification.notice'))
+            ->assertSeeText('Не удалось отправить письмо.');
+
+        $this->post(route('verification.send'))
+            ->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('status', 'verification-link-sent');
+
+        Http::assertSent(function (Request $request) use ($user): bool {
+            $data = $this->fields($request);
+
+            return $data['to'] === $user->email
+                && str_contains($data['text'], '/verify-email/'.$user->id.'/')
+                && str_contains($data['html'], 'signature=');
+        });
     }
 
     /** @return array<string, string> */

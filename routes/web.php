@@ -58,6 +58,14 @@ Route::get('/athlete-invitation/{token}', [AthleteInvitationController::class, '
     ->where('token', '[a-zA-Z0-9]{64}')->middleware('throttle:20,1')->name('athlete-invitation.show');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/profile/email/{hash}', [EmailChangeController::class, 'confirm'])->middleware('signed')->name('profile.email.confirm');
+    Route::post('/profile/email/resend', [EmailChangeController::class, 'resend'])->middleware('throttle:3,1')->name('profile.email.resend');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/athlete-card/{child}/invitation', [AthleteInvitationController::class, 'store'])->middleware('throttle:4,10')->name('athlete-invitation.store');
     Route::post('/athlete-invitation/{token}', [AthleteInvitationController::class, 'accept'])
         ->where('token', '[a-zA-Z0-9]{64}')->middleware('throttle:10,1')->name('athlete-invitation.accept');
@@ -108,27 +116,21 @@ Route::middleware('auth')->group(function () {
         Route::get('athletes', [CoachController::class, 'index'])->name('athletes');
         Route::get('athletes/{child}', [CoachController::class, 'show'])->name('show');
     });
-    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
-        ->middleware('verified')->name('admin.dashboard');
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
 
     Route::get('/documents/templates/{template}', [DocumentController::class, 'preview'])->name('documents.preview');
     Route::post('/documents/templates/{template}', [DocumentController::class, 'store'])->middleware('throttle:6,1')->name('documents.sign');
     Route::get('/documents/{document}/pdf', [DocumentController::class, 'pdf'])->middleware('throttle:10,1')->name('documents.pdf');
     Route::get('/documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
     Route::patch('/documents/{document}/revoke', [DocumentController::class, 'revoke'])->name('documents.revoke');
-    Route::get('/profile/email/{hash}', [EmailChangeController::class, 'confirm'])->middleware('signed')->name('profile.email.confirm');
-    Route::post('/profile/email/resend', [EmailChangeController::class, 'resend'])->middleware('throttle:3,1')->name('profile.email.resend');
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('/dashboard', [AccountController::class, 'dashboard'])->middleware(['auth', 'verified'])->name('dashboard');
-    Route::get('/documents', [DocumentController::class, 'index'])->middleware(['auth', 'verified'])->name('documents');
-    Route::get('/sign-contract', [AccountController::class, 'signContract'])->middleware(['auth', 'verified'])->name('sign-contract');
-    Route::post('/sign-contract', [ContractController::class, 'signContract'])->middleware('verified')->name('sign-contract.store');
+    Route::get('/dashboard', [AccountController::class, 'dashboard'])->name('dashboard');
+    Route::get('/documents', [DocumentController::class, 'index'])->name('documents');
+    Route::get('/sign-contract', [AccountController::class, 'signContract'])->name('sign-contract');
+    Route::post('/sign-contract', [ContractController::class, 'signContract'])->name('sign-contract.store');
 
-    Route::get('/passport', [PassportController::class, 'edit'])->middleware(['auth', 'verified'])->name('passport.edit');
-    Route::post('/passport', [PassportController::class, 'update'])->middleware(['auth', 'verified'])->name('passport.update');
+    Route::get('/passport', [PassportController::class, 'edit'])->name('passport.edit');
+    Route::post('/passport', [PassportController::class, 'update'])->name('passport.update');
 
     Route::get('add-child', [ChildController::class, 'create'])->name('add-child')->middleware('can:add child');
     Route::post('store-child', [ChildController::class, 'store'])->name('store-child')->middleware('can:store child');

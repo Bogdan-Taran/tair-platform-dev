@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -32,5 +33,12 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+        $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+
+        $email = Mail::getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertSame('test@example.com', $email->getTo()[0]->getAddress());
+        $this->assertSame(1, preg_match('~https?://[^\s]+/verify-email/[^\s]+~', $email->getTextBody(), $link));
+        $this->get($link[0])->assertRedirect(route('dashboard', absolute: false));
+        $this->assertNotNull(auth()->user()->fresh()->email_verified_at);
     }
 }
