@@ -9,8 +9,8 @@
             <div class="three-blocks">
                 <div class="profile-blocks-info">
                     <div class="profile-info-block">
-                        <img src="{{ url('frontend/src/assets/icons/edit-icon.svg')}}" alt="Изменить иконка"
-                             class="edit-icon"><a href="{{ route('profile.edit') }}">Редактировать профиль</a>
+                        <a href="{{ route('profile.edit') }}"><img src="{{ url('frontend/src/assets/icons/edit-icon.svg')}}" alt="Изменить иконка"
+                                                                   class="edit-icon"></a>
                         <div class="profile-photo"><img src="{{ $current_user->avatar_path ? route('avatar.show') : url('frontend/src/img/about-club-image.png') }}"
                                                         alt="Боец ТАИР в клетке на ММА"></div>
                         <div class="profile-info-details">

@@ -47,7 +47,7 @@ class DocumentController extends Controller
 
             foreach ($query->lazy(250) as $document) {
                 $row = [
-                    $document->snapshot['number'] ?? (string) $document->id,
+                    $document->snapshot['number'] ?? (string)$document->id,
                     $document->kind === 'contract' ? 'Договор' : 'Согласие на ПДн',
                     $document->statusLabel(),
                     $document->athleteName(),
@@ -55,7 +55,7 @@ class DocumentController extends Controller
                     $document->signed_at->copy()->setTimezone(config('documents.club_timezone'))->format('d.m.Y H:i:s'),
                     $document->confirmationMethodLabel(),
                 ];
-                $row = array_map(static fn (string $value): string => preg_match('/^\s*[=+@-]|^[\t\r\n]/u', $value) ? "'".$value : $value, $row);
+                $row = array_map(static fn(string $value): string => preg_match('/^\s*[=+@-]|^[\t\r\n]/u', $value) ? "'" . $value : $value, $row);
                 fputcsv($output, $row, ';', '"', '');
             }
 
@@ -81,7 +81,7 @@ class DocumentController extends Controller
     {
         $query = SignedDocument::with(['user', 'child']);
         foreach (['kind' => 'kind', 'method' => 'confirmation_method'] as $filter => $column) {
-            if (! empty($filters[$filter])) {
+            if (!empty($filters[$filter])) {
                 $query->where($column, $filters[$filter]);
             }
         }
@@ -92,16 +92,16 @@ class DocumentController extends Controller
             $terms = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY);
             $nameMatches = static function (Builder $people) use ($terms): void {
                 foreach ($terms as $term) {
-                    $people->where(fn (Builder $names) => $names->whereLike('lastname', '%'.$term.'%')
-                        ->orWhereLike('firstname', '%'.$term.'%')->orWhereLike('patronymic', '%'.$term.'%'));
+                    $people->where(fn(Builder $names) => $names->whereLike('lastname', '%' . $term . '%')
+                        ->orWhereLike('firstname', '%' . $term . '%')->orWhereLike('patronymic', '%' . $term . '%'));
                 }
             };
             $query->where(function (Builder $documents) use ($phone, $nameMatches) {
                 if ($phone !== '') {
-                    $documents->whereHas('user', fn (Builder $people) => $people->whereLike('phone', '%'.$phone.'%'));
+                    $documents->whereHas('user', fn(Builder $people) => $people->whereLike('phone', '%' . $phone . '%'));
                 } else {
                     $documents->whereHas('child', $nameMatches)
-                        ->orWhere(fn (Builder $self) => $self->whereNull('child_id')->whereHas('user', $nameMatches));
+                        ->orWhere(fn(Builder $self) => $self->whereNull('child_id')->whereHas('user', $nameMatches));
                 }
             });
         }
@@ -115,7 +115,7 @@ class DocumentController extends Controller
         };
 
         foreach (['from' => '>=', 'to' => '<'] as $filter => $operator) {
-            if (! empty($filters[$filter])) {
+            if (!empty($filters[$filter])) {
                 $boundary = Carbon::parse($filters[$filter], config('documents.club_timezone'))->startOfDay();
                 if ($filter === 'to') {
                     $boundary->addDay();
@@ -163,7 +163,7 @@ class DocumentController extends Controller
     public function store(Request $request, DocumentTemplate $template): RedirectResponse
     {
         abort_unless($template->published_at, 404);
-        if (! config('documents.signing_enabled')) {
+        if (!config('documents.signing_enabled')) {
             return back()->withErrors(['agreement' => 'Подписание станет доступно после утверждения способа подтверждения клубом.']);
         }
         $data = $request->validate(['agreement' => ['accepted'], 'preview_checksum' => ['required', 'string', 'size:64'], 'child_id' => ['nullable', 'integer'], 'representation' => ['nullable', 'string', 'max:500']]);
@@ -178,7 +178,7 @@ class DocumentController extends Controller
             if ($template->kind === 'contract') {
                 abort_if($athleteCard?->archived_at, 409);
             }
-            $subject = $child ? 'child:'.$child->id : 'self';
+            $subject = $child ? 'child:' . $child->id : 'self';
             $previous = null;
             if ($template->kind === 'contract') {
                 $contracts = $this->athleteContracts($user, $child, $athleteCard);
@@ -196,15 +196,15 @@ class DocumentController extends Controller
 
                 return $existing;
             }
-            if ($template->kind === 'contract' && ! $user->passportDetail) {
+            if ($template->kind === 'contract' && !$user->passportDetail) {
                 throw ValidationException::withMessages(['agreement' => 'Сначала заполните паспортные данные в профиле.']);
             }
             $snapshot = DocumentSnapshot::build($template, $user, $child, $data['representation'] ?? null, $athleteCard);
-            if (! hash_equals(DocumentSnapshot::checksum($snapshot, $previous?->id), $data['preview_checksum'])) {
+            if (!hash_equals(DocumentSnapshot::checksum($snapshot, $previous?->id), $data['preview_checksum'])) {
                 throw ValidationException::withMessages(['agreement' => 'Данные изменились. Обновите предварительный просмотр документа перед подтверждением.']);
             }
             $signedAt = now();
-            $reference = $signedAt->format('Ymd').'-'.$user->id.'-'.Str::upper(Str::random(8));
+            $reference = $signedAt->format('Ymd') . '-' . $user->id . '-' . Str::upper(Str::random(8));
             $snapshot['body'] = str_replace('Номер будет присвоен при подтверждении', $reference, $snapshot['body']);
             $snapshot['number'] = $reference;
             $document = SignedDocument::create(['user_id' => $user->id, 'document_template_id' => $template->id, 'child_id' => ($template->kind === 'contract' ? $athleteCard : $child)?->id, 'subject_key' => $subject,
@@ -232,7 +232,7 @@ class DocumentController extends Controller
         }
 
         return $contracts->where(function (Builder $query) use ($user, $athleteCard): void {
-            $query->where(fn (Builder $self) => $self->where('user_id', $user->id)->where('subject_key', 'self'));
+            $query->where(fn(Builder $self) => $self->where('user_id', $user->id)->where('subject_key', 'self'));
             if ($athleteCard) {
                 $query->orWhere('child_id', $athleteCard->id);
             }
@@ -267,7 +267,7 @@ class DocumentController extends Controller
 
         $disposition = $request->boolean('inline') ? 'inline' : 'attachment';
 
-        return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => $disposition.'; filename="tair-document-'.$document->id.'.pdf"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => $disposition . '; filename="tair-document-' . $document->id . '.pdf"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function revoke(Request $request, SignedDocument $document): RedirectResponse
@@ -277,7 +277,7 @@ class DocumentController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
         DB::transaction(function () use ($document, $data) {
             $document = SignedDocument::lockForUpdate()->findOrFail($document->id);
-            if (! $document->revoked_at) {
+            if (!$document->revoked_at) {
                 $document->forceFill(['revoked_at' => now(), 'revocation_reason' => $data['reason']])->save();
                 AuditLog::record('document.revoked', 'signed_document', $document->id);
             }

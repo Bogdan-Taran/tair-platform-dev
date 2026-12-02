@@ -4,22 +4,29 @@
     <main class="main account-form">
         <h1>{{ $child->exists ? 'Карточка спортсмена' : 'Создание карточки спортсмена' }}</h1>
         @include('components.form-feedback')
-        <form method="post" action="{{ $child->exists ? route('admin.participants.update', $child) : route('admin.participants.store') }}">
+        <form method="post"
+              action="{{ $child->exists ? route('admin.participants.update', $child) : route('admin.participants.store') }}">
             @csrf
-            @if($child->exists) @method('PATCH') @endif
+            @if($child->exists)
+                @method('PATCH')
+            @endif
             @foreach(['lastname' => 'Фамилия', 'firstname' => 'Имя', 'patronymic' => 'Отчество'] as $field => $label)
-                <label>{{ $label }} <input name="{{ $field }}" value="{{ old($field, $child->$field) }}" maxlength="255" @required($field !== 'patronymic')></label>
+                <label>{{ $label }} <input name="{{ $field }}" value="{{ old($field, $child->$field) }}"
+                                           maxlength="255" @required($field !== 'patronymic')></label>
             @endforeach
-            <label>Дата рождения <input name="birthdate" type="date" value="{{ old('birthdate', $child->birthdate) }}" required></label>
+            <label>Дата рождения <input name="birthdate" type="date" value="{{ old('birthdate', $child->birthdate) }}"
+                                        required></label>
             <label>Филиал <select name="branch_id" @disabled($child->currentEnrollment)>
-                <option value="">Без филиала</option>
-                @foreach($branches as $branch)
-                    <option value="{{ $branch->id }}" @selected(old('branch_id', $child->branch_id) == $branch->id)>{{ $branch->branch_name }}</option>
-                @endforeach
-            </select></label>
+                    <option value="">Без филиала</option>
+                    @foreach($branches as $branch)
+                        <option
+                            value="{{ $branch->id }}" @selected(old('branch_id', $child->branch_id) == $branch->id)>{{ $branch->branch_name }}</option>
+                    @endforeach
+                </select></label>
             @if($child->exists)
                 <input type="hidden" name="archived" value="0">
-                <label><input type="checkbox" name="archived" value="1" @checked(old('archived', $child->archived_at !== null))> В архиве</label>
+                <label><input type="checkbox" name="archived"
+                              value="1" @checked(old('archived', $child->archived_at !== null))> В архиве</label>
             @endif
             <button>{{ $child->exists ? 'Сохранить' : 'Создать карточку' }}</button>
         </form>

@@ -3,18 +3,25 @@
 @section('main-content')
     <main class="main account-form">
         <h1>Реестр участников</h1>
-        <p><a href="{{ route('admin.participants.create') }}">Создать карточку спортсмена</a> · <a href="{{ route('admin.users.index') }}">Учётные записи и блокировки</a></p>
+        <p><a href="{{ route('admin.participants.create') }}">Создать карточку спортсмена</a> · <a
+                href="{{ route('admin.users.index') }}">Учётные записи и блокировки</a></p>
         <form method="get">
-            <label>ФИО или контакт представителя <input name="q" maxlength="150" value="{{ $filters['q'] ?? '' }}"></label>
+            <label>ФИО или контакт представителя <input name="q" maxlength="150"
+                                                        value="{{ $filters['q'] ?? '' }}"></label>
             @foreach([
                 'type' => ['Тип профиля', ['representative' => 'Представитель', 'adult' => 'Взрослый спортсмен', 'minor' => 'Несовершеннолетний']],
                 'status' => ['Статус', ['active' => 'Активен', 'pending' => 'Ожидает активации', 'archived' => 'В архиве', 'blocked' => 'Заблокирован']],
                 'sort' => ['Сортировка', ['created_at' => 'Дата создания', 'name' => 'ФИО', 'birthdate' => 'Дата рождения']],
             ] as $field => [$title, $options])
                 <label>{{ $title }} <select name="{{ $field }}">
-                    @if($field !== 'sort')<option value="">Все</option>@endif
-                    @foreach($options as $value => $label)<option value="{{ $value }}" @selected(($filters[$field] ?? '') === $value)>{{ $label }}</option>@endforeach
-                </select></label>
+                        @if($field !== 'sort')
+                            <option value="">Все</option>
+                        @endif
+                        @foreach($options as $value => $label)
+                            <option
+                                value="{{ $value }}" @selected(($filters[$field] ?? '') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select></label>
             @endforeach
             <button>Найти</button>
         </form>
@@ -22,11 +29,14 @@
             <article class="account-record">
                 @if($row->entity === 'athlete')
                     @php($card = $athleteCards[$row->id])
-                    <h2><a href="{{ route('admin.participants.edit', $card) }}">{{ $card->lastname }} {{ $card->firstname }} {{ $card->patronymic }}</a></h2>
+                    <h2>
+                        <a href="{{ route('admin.participants.edit', $card) }}">{{ $card->lastname }} {{ $card->firstname }} {{ $card->patronymic }}</a>
+                    </h2>
                     <p>{{ $card->isAdult() ? 'Взрослый спортсмен' : 'Несовершеннолетний' }} · {{ $card->birthdate }}</p>
                     <p>{{ $card->archived_at ? 'В архиве' : ($card->user ? ($card->user->blocked_at ? 'Заблокирован' : 'Активен') : 'Ожидает активации') }}</p>
                     @if($card->user && !$card->athlete_user_id)
-                        <p>Представитель {{ $card->user->lastname }} {{ $card->user->firstname }} · {{ $card->user->phone ?? $card->user->email }}</p>
+                        <p>Представитель {{ $card->user->lastname }} {{ $card->user->firstname }}
+                            · {{ $card->user->phone ?? $card->user->email }}</p>
                     @endif
                 @else
                     @php($person = $accounts[$row->id])

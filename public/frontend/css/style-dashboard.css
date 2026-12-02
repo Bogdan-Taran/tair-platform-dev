@@ -103,7 +103,7 @@ main{
     gap: 1rem;
 }
 .edit-icon{
-    position: absolute;
+    position: relative;
     top: 1rem;
     right: 1rem;
     width: 2rem;
