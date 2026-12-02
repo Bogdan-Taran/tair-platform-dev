@@ -36,6 +36,10 @@ return [
     */
 
     'mailers' => [
+        'smtpbz' => [
+            'transport' => 'smtpbz',
+            'key' => env('SMTPBZ_API_KEY'),
+        ],
 
         'smtp' => [
             'transport' => 'smtp',
