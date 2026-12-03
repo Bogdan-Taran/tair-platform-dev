@@ -116,7 +116,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('athletes', [CoachController::class, 'index'])->name('athletes');
         Route::get('athletes/{child}', [CoachController::class, 'show'])->name('show');
     });
-    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->middleware('can:access admin dashboard')->name('admin.dashboard');
 
     Route::get('/documents/templates/{template}', [DocumentController::class, 'preview'])->name('documents.preview');
     Route::post('/documents/templates/{template}', [DocumentController::class, 'store'])->middleware('throttle:6,1')->name('documents.sign');

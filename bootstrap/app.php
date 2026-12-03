@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureAccountIsActive::class]);
+        $middleware->web(prepend: ['throttle:site'], append: [EnsureAccountIsActive::class]);
         $middleware->alias([
             'custom.throttle' => ThrottleRequests::class,
         ]);
