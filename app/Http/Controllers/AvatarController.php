@@ -19,7 +19,16 @@ class AvatarController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $request->validate(['avatar' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000']]);
+        $request->validate([
+            'avatar' => ['bail', 'required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
+        ], [
+            'avatar.required' => 'Выберите изображение.',
+            'avatar.uploaded' => 'Не удалось загрузить файл. Выберите JPEG, PNG или WebP до 5 МБ и попробуйте ещё раз.',
+            'avatar.image' => 'Выберите изображение в формате JPEG, PNG или WebP.',
+            'avatar.mimes' => 'Допустимые форматы изображения — JPEG, PNG и WebP.',
+            'avatar.max' => 'Размер изображения не должен превышать 5 МБ.',
+            'avatar.dimensions' => 'Ширина и высота изображения не должны превышать 6000 пикселей.',
+        ]);
         $user = $request->user();
         $old = $user->avatar_path;
         $path = $request->file('avatar')->store('avatars', 'local');

@@ -84,6 +84,29 @@ class AccountManagementTest extends TestCase
         $this->assertNull($child->fresh()->archived_at);
     }
 
+    public function test_avatar_between_two_and_five_megabytes_is_accepted(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('avatar.store'), [
+            'avatar' => UploadedFile::fake()->image('photo.png')->size(3500),
+        ])->assertSessionHasNoErrors();
+
+        Storage::disk('local')->assertExists($user->fresh()->avatar_path);
+    }
+
+    public function test_interrupted_avatar_upload_displays_a_localized_error(): void
+    {
+        $user = User::factory()->create();
+        $upload = new UploadedFile(__FILE__, 'avatar.png', null, UPLOAD_ERR_INI_SIZE, true);
+
+        $this->actingAs($user)->post(route('avatar.store'), ['avatar' => $upload])
+            ->assertSessionHasErrors(['avatar' => 'Не удалось загрузить файл. Выберите JPEG, PNG или WebP до 5 МБ и попробуйте ещё раз.']);
+
+        $this->assertNull($user->fresh()->avatar_path);
+    }
+
     public function test_avatar_is_private_replaced_and_removed(): void
     {
         Storage::fake('local');
