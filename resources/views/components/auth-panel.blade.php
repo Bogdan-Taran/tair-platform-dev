@@ -56,6 +56,9 @@
                           data-error-for="{{ $name }}">{{ $showErrors ? $errors->first($name) : '' }}</span>
                 </div>
             @endforeach
+            @if(in_array($mode, ['register', 'reset']))
+                <p>Пароль должен содержать не менее 8 символов, хотя бы одну букву и одну цифру.</p>
+            @endif
             @if($mode === 'login')
                 <div class="auth-options"><label><input type="checkbox" name="remember" value="1"> Запомнить
                         меня</label><a href="{{ route('password.request') }}" data-auth-open="forgot">Забыли пароль?</a>

@@ -39,7 +39,14 @@ class NewPasswordController extends Controller
             'token' => ['required', 'string'],
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ], ['required' => 'Заполните поле «:attribute».', 'password.confirmed' => 'Пароли не совпадают.', 'password.min' => 'Пароль должен содержать не менее :min символов.', 'email.email' => 'Введите корректную почту.']);
+        ], [
+            'required' => 'Заполните поле «:attribute».',
+            'password.confirmed' => 'Пароли не совпадают.',
+            'password.min' => 'Пароль должен содержать не менее :min символов.',
+            'password.letters' => 'Добавьте в пароль хотя бы одну букву.',
+            'password.numbers' => 'Добавьте в пароль хотя бы одну цифру.',
+            'email.email' => 'Введите корректную почту.',
+        ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the

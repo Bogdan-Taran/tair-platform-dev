@@ -6,6 +6,7 @@ use App\Mail\SmtpBzTransport;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Mail::extend('smtpbz', fn (array $config): SmtpBzTransport => new SmtpBzTransport((string) $config['key']));
+
+        Password::defaults(fn (): Password => Password::min(8)->letters()->numbers());
 
         Gate::define('manage club', fn ($user) => $user->canManageClub());
         Gate::define('manage roles', fn ($user) => $user->hasRole('superadmin'));

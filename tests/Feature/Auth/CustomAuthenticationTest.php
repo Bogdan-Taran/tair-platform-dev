@@ -55,6 +55,47 @@ class CustomAuthenticationTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    #[TestWith(['lettersOnly', 'Добавьте в пароль хотя бы одну цифру.'])]
+    #[TestWith(['12345678', 'Добавьте в пароль хотя бы одну букву.'])]
+    #[TestWith(['Short1', 'Пароль должен содержать не менее 8 символов.'])]
+    public function test_registration_rejects_weak_passwords(string $password, string $message): void
+    {
+        $data = array_replace($this->registrationData(), ['password' => $password, 'password_confirmation' => $password]);
+
+        $this->postJson('/register', $data)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', $message);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_equivalent_email_and_phone_are_reported_under_the_registration_fields(): void
+    {
+        User::factory()->create(['email' => 'anna@example.com', 'phone' => '+79130000001']);
+        $data = array_replace($this->registrationData(), [
+            'email' => ' ANNA@EXAMPLE.COM ',
+            'phone' => '8 (913) 000-00-01',
+        ]);
+
+        $this->followingRedirects()->from('/register')->post('/register', $data)
+            ->assertOk()
+            ->assertSeeText('Эта почта уже зарегистрирована.')
+            ->assertSeeText('Этот номер телефона уже зарегистрирован.');
+
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_phone_number_with_letters_is_rejected(): void
+    {
+        $data = array_replace($this->registrationData(), ['phone' => '+7 913 abc 000 00 01']);
+
+        $this->postJson('/register', $data)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.phone.0', 'Введите корректный номер телефона.');
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_normal_registration_preserves_fields_and_errors(): void
     {
         $data = $this->registrationData();
