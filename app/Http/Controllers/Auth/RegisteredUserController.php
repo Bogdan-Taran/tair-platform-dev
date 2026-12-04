@@ -43,12 +43,14 @@ class RegisteredUserController extends Controller
 
         $redirect = route('dashboard', absolute: false);
 
-        try {
-            event(new Registered($user));
-        } catch (TransportExceptionInterface $exception) {
-            report($exception);
-            $request->session()->flash('verification-delivery-failed', true);
-            $redirect = route('verification.notice', absolute: false);
+        if (config('auth.email_verification_required')) {
+            try {
+                event(new Registered($user));
+            } catch (TransportExceptionInterface $exception) {
+                report($exception);
+                $request->session()->flash('verification-delivery-failed', true);
+                $redirect = route('verification.notice', absolute: false);
+            }
         }
 
         return $request->expectsJson()

@@ -42,6 +42,31 @@ class AthleteTransferTest extends TestCase
         $this->actingAs($representative)->get(route('children.edit', $athlete))->assertNotFound();
     }
 
+    public function test_invited_recipient_can_use_password_login_but_must_prove_email_ownership(): void
+    {
+        $representative = User::factory()->create();
+        $athlete = $representative->children()->create([
+            'firstname' => 'Анна', 'lastname' => 'Иванова', 'birthdate' => '2006-11-28',
+        ]);
+        $recipient = User::factory()->unverified()->create(['birthdate' => $athlete->birthdate]);
+
+        $this->actingAs($representative)->post(route('athlete-invitation.store', $athlete), ['email' => $recipient->email])
+            ->assertSessionHasNoErrors();
+        $mail = Mail::getSymfonyTransport()->messages()->last()->getOriginalMessage()->getTextBody();
+        preg_match('~/athlete-invitation/([A-Za-z0-9]{64})~', $mail, $matches);
+        $token = $matches[1];
+        $invitation = route('athlete-invitation.show', $token);
+        $this->post(route('logout'));
+
+        $this->get($invitation)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $recipient->email, 'password' => 'password'])
+            ->assertRedirect($invitation);
+        $this->get($invitation)->assertRedirect(route('verification.notice'));
+        $this->post(route('athlete-invitation.accept', $token), ['agreement' => 1])->assertForbidden();
+
+        $this->assertNull($athlete->fresh()->athlete_user_id);
+    }
+
     public function test_majority_notification_is_sent_once(): void
     {
         $representative = User::factory()->create();

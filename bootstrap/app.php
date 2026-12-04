@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureEmailCodeAuthIsEnabled;
+use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\ThrottleRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: ['throttle:site'], append: [EnsureAccountIsActive::class]);
         $middleware->alias([
             'custom.throttle' => ThrottleRequests::class,
+            'email-code.enabled' => EnsureEmailCodeAuthIsEnabled::class,
+            'verified' => EnsureEmailIsVerifiedWhenRequired::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

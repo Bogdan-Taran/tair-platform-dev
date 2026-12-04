@@ -11,6 +11,13 @@ class EmailCodeTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['auth.email_verification_required' => true]);
+    }
+
     public function test_code_logs_in_verified_account_only_once(): void
     {
         $account = User::factory()->create();

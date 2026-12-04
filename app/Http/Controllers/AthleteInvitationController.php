@@ -67,9 +67,16 @@ class AthleteInvitationController extends Controller
         if (! $request->user()) {
             $request->session()->put('url.intended', route('athlete-invitation.show', $token));
 
-            return redirect()->route('email-code.create');
+            return redirect()->route(config('auth.email_verification_required') ? 'email-code.create' : 'login');
         }
-        $this->authorizeRecipient($request->user(), $invitation);
+        $recipient = $request->user();
+        if (! $recipient->hasVerifiedEmail() && Str::lower($recipient->email) === $invitation->email) {
+            $request->session()->put('url.intended', route('athlete-invitation.show', $token));
+
+            return redirect()->route('verification.notice');
+        }
+
+        $this->authorizeRecipient($recipient, $invitation);
 
         $athlete = Child::findOrFail($invitation->child_id);
         $representativeClaim = $invitation->purpose === 'claim_minor';

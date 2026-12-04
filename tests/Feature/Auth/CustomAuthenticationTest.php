@@ -24,7 +24,7 @@ class CustomAuthenticationTest extends TestCase
         $this->get($path)->assertOk()->assertSee('data-auth-form', false)->assertSee($button)->assertSee('auth-forms.css')->assertDontSee('build/assets');
     }
 
-    public function test_json_registration_initializes_a_missing_role_and_requires_email_verification(): void
+    public function test_json_registration_initializes_a_missing_role_and_opens_dashboard(): void
     {
         $this->postJson('/register', $this->registrationData() + ['role' => 'admin'])->assertCreated()->assertJsonPath('redirect', '/dashboard');
         $user = User::where('email', 'anna@example.com')->firstOrFail();
@@ -32,7 +32,7 @@ class CustomAuthenticationTest extends TestCase
         $this->assertTrue($user->hasRole('user'));
         $this->assertFalse($user->hasRole('admin'));
         $this->assertTrue(Hash::check('Secret-pass-123', $user->password));
-        $this->get('/dashboard')->assertRedirect(route('verification.notice'));
+        $this->get('/dashboard')->assertOk();
     }
 
     public function test_duplicate_phone_is_a_validation_error_instead_of_500(): void

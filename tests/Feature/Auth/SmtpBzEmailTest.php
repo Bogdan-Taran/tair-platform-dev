@@ -18,6 +18,8 @@ class SmtpBzEmailTest extends TestCase
     {
         parent::setUp();
 
+        config(['auth.email_verification_required' => true]);
+
         config([
             'mail.default' => 'smtpbz',
             'mail.mailers.smtpbz.key' => 'test-key',
