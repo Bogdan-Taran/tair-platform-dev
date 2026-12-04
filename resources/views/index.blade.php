@@ -1,6 +1,8 @@
 @extends('layouts/app')
 
-@section('title')ТАИР - Спортивный клуб@endsection
+@section('title')
+    ТАИР - Спортивный клуб
+@endsection
 
 
 @section('main-content')
@@ -10,7 +12,9 @@
             <div class="hero-content">
                 <!-- <img src="src/assets/hero_photo.png" alt="Фото главной страницы"> -->
                 <p class="hero-subtitle">СПОРТИВНЫЙ КЛУБ</p>
-                <button class="button-base cta-button js-open-modal" onclick="window.location.href='{{ route('index') }}#contacts'">ЗАПИСАТЬСЯ</button>
+                <button class="button-base cta-button js-open-modal"
+                        onclick="window.location.href='{{ route('index') }}#contacts'">ЗАПИСАТЬСЯ
+                </button>
             </div>
         </section>
 
@@ -33,7 +37,8 @@
                 </div>
             </div>
             <div class="about-club-button ">
-                <button class="button-base cta-button cta-about-club-button" onclick="window.location.href='{{ route('about-club') }}'">Узнать больше
+                <button class="button-base cta-button cta-about-club-button"
+                        onclick="window.location.href='{{ route('about-club') }}'">Узнать больше
                 </button>
             </div>
         </section>
@@ -133,7 +138,7 @@
                                 <div class="column">
                                     <span>Таран Ярослав</span>
                                     <span>Некрасова Ирина</span>
-{{--                                    <span>Максим Кашников</span>--}}
+                                    {{--                                    <span>Максим Кашников</span>--}}
                                 </div>
                             </div>
                             <div class="info-item">
@@ -164,8 +169,8 @@
                                      class="branch-info-icon">
                                 <div class="column">
                                     <span>Таран Ярослав</span>
-{{--                                    <span>Кашников Максим</span>--}}
-{{--                                    <span>Савелий Бусыгин</span>--}}
+                                    {{--                                    <span>Кашников Максим</span>--}}
+                                    {{--                                    <span>Савелий Бусыгин</span>--}}
                                 </div>
 
                             </div>
@@ -193,7 +198,7 @@
                                 <img src="{{ url('frontend/src/assets/coach-icon.png')}}" alt="тренер"
                                      class="branch-info-icon">
                                 <div class="column">
-{{--                                    <span>Ярослав Таран</span>--}}
+                                    {{--                                    <span>Ярослав Таран</span>--}}
                                     <span>Кашников Максим</span>
                                 </div>
 
@@ -202,9 +207,10 @@
                                 <img src="{{ url('frontend/src/assets/phone-icon.png')}}" alt="телефон"
                                      class="branch-info-icon">
                                 <span>+7 952 889 45 15</span>
+                            </div>
+                            <img src="{{ url('frontend/src/img/branchs/blue-branch.png')}}" alt="Перчатки"
+                                 class="gloves-icon-black">
                         </div>
-                        <img src="{{ url('frontend/src/img/branchs/blue-branch.png')}}" alt="Перчатки"
-                             class="gloves-icon-black">
                     </article>
                     <button class="button-base cta-button cta-view-the-halls-button"
                             onclick="window.location.href='{{ route('our-branches') }}'">
@@ -220,14 +226,14 @@
         <section class="schedule-section" id="schedule-section">
             <h2 class="schedule-title section-title">Расписание</h2>
 
-            <!-- ===== БЛОК 1: Пр. Академический, 17 ===== -->
+            <!-- ЛФК, ОФП, Адаптивная гимнастика -->
             <section class="schedule-block">
                 <div class="schedule-header">
-                    <h3 class="schedule-block-title">Пр. Академический, 17</h3>
+                    <h3 class="schedule-block-title">ЛФК, ОФП, Адаптивная гимнастика (Ирина)</h3>
                     <div class="schedule-categories">
-                        <span class="cat">ЛФК</span>
-                        <span class="cat">ОФП</span>
-                        <span class="cat">АФК</span>
+{{--                        <span class="cat">ЛФК</span>--}}
+{{--                        <span class="cat">ОФП</span>--}}
+{{--                        <span class="cat">АФК</span>--}}
                     </div>
                 </div>
 
@@ -273,15 +279,15 @@
                 </div>
             </section>
 
-            <!-- ===== БЛОК 2: Единоборства ===== -->
+            <!-- Единоборства -->
             <article class="schedule-block">
                 <div class="schedule-header">
-                    <h3 class="schedule-block-title">Единоборства</h3>
-                    <div class="schedule-categories">
-                        <span class="cat">ММА</span>
-                        <span class="cat">АРБ</span>
-                        <span class="cat">Рукопашный бой</span>
-                    </div>
+                    <h3 class="schedule-block-title">Единоборства (Ярослав)</h3>
+{{--                    <div class="schedule-categories">--}}
+{{--                        <span class="cat">ММА</span>--}}
+{{--                        <span class="cat">АРБ</span>--}}
+{{--                        <span class="cat">Рукопашный бой</span>--}}
+{{--                    </div>--}}
                 </div>
 
                 <div class="table-wrapper">
@@ -562,7 +568,8 @@
                 </div>
 
                 <div class="container-cta-button-summer-camp">
-                    <button class="button-base cta-button-summer-camp" onclick="window.location.href='{{ route('summer-camp-2026') }}'">Больше о
+                    <button class="button-base cta-button-summer-camp"
+                            onclick="window.location.href='{{ route('summer-camp-2026') }}'">Больше о
                         лагере
                     </button>
                 </div>
@@ -690,6 +697,15 @@
                                     </div>
                                 </div>
                             </a>
+                            <a class="link-to-2gis" href="https://go.2gis.com/l9Eep">
+                                <div class="contacts-row container-contacts-address">
+                                    <div class="container-address">
+                                        <img src="{{ url('frontend/src/assets/point-icon.png')}}" class="contacts-icons"
+                                             alt="Иконка метки">
+                                        <p>ул. Б. Хмельницкого, 40</p>
+                                    </div>
+                                </div>
+                            </a>
                         </div>
 
                         <div class="contacts-messengers contacts-card">
@@ -788,8 +804,6 @@
 
         <link rel="stylesheet" type="text/css" href="//cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.css"/>
 
-
-
     @endpush
 
     @push('scripts')
@@ -805,8 +819,7 @@
         <script>
 
 
-
-            $(document).ready(function(){
+            $(document).ready(function () {
                 $('.reviews-slider').slick({
                     prevArrow: '.prev-btn',
                     nextArrow: '.next-btn',
@@ -852,9 +865,6 @@
 
         </script>
 
-
-
     @endpush
-
 
 @endsection

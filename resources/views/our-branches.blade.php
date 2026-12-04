@@ -20,7 +20,8 @@
 
             <article class="container-content">
                 <div class="info">
-                    <h2>Академгородок</h2>
+                    <h2>Академгородок (Пр. Академический, 17)</h2>
+
                     <p>Высокооборудованный под единоборства и ОФП спортивный зал. Здесь основное место, где проходят
                         тренировки по всем направлениям. Зал оборудован мягким покрытием “татами”, есть мягкие
                         спортивные
@@ -31,7 +32,7 @@
                         развитии</p>
                     <button class="button-base cta-button sign-in-button1"
                             onclick="window.location.href='tel:+79138005368'">
-                        ЗАПИСАТЬСЯ
+                        ПОЗВОНИТЬ
                     </button>
                 </div>
 
@@ -45,7 +46,7 @@
                 </div>
                 <button class="button-base cta-button sign-in-button2"
                         onclick="window.location.href='tel:+79138005368'">
-                    ЗАПИСАТЬСЯ
+                    ПОЗВОНИТЬ
                 </button>
             </article>
 
@@ -53,7 +54,7 @@
             <article class="container-content container-content-53school">
                 <button class="button-base cta-button sign-in-button2"
                         onclick="window.location.href='tel:+79138005368'">
-                    ЗАПИСАТЬСЯ
+                    ПОЗВОНИТЬ
                 </button>
                 <div class="photo school53-content-photo">
                     <div class="pair-images">
@@ -75,10 +76,35 @@
                         комфортно и как всегда продуктивно</p>
                     <button class="button-base cta-button sign-in-button1"
                             onclick="window.location.href='tel:+79138005368'">
-                        ЗАПИСАТЬСЯ
+                        ПОЗВОНИТЬ
                     </button>
                 </div>
 
+            </article>
+
+
+            <article class="container-content">
+                <div class="info">
+                    <h2>Школа № 35 (Ул. Б. Хмельницкого, 40)</h2>
+                    <p>Комфортабельный спортивный зал в школе, в котором проходят тренировки по единоборствам. Зал также оборудован мягким напольным покрытием “татами”, что позволяет отрабатывать борцовские приёмы, броски, удары.</p>
+                    <button class="button-base cta-button sign-in-button1"
+                            onclick="window.location.href='tel:+79138005368'">
+                        ПОЗВОНИТЬ
+                    </button>
+                </div>
+
+                <div class="photo academ-content-photo slick-wrapper">
+                    <img src="{{ url('frontend/src/img/halls-adventure/hall-school35_1.jpeg')}}" alt="Спортивный зал в школе 35" class="photo-img">
+                    <div class="pair-images">
+                        <img src="{{ url('frontend/src/img/halls-adventure/hall-school35_2.jpeg')}}" alt="Спортивный зал в школе 35 с другого ракурса" class="photo-img">
+                        <img src="{{ url('frontend/src/img/halls-adventure/hall-school35_3.jpeg')}}" alt="Спортивный зал в школе 35"
+                             class="photo-img">
+                    </div>
+                </div>
+                <button class="button-base cta-button sign-in-button2"
+                        onclick="window.location.href='tel:+79138005368'">
+                    ПОЗВОНИТЬ
+                </button>
             </article>
 
         </section>
