@@ -13,6 +13,13 @@ return [
             'timeout' => 12,
         ],
         'array' => ['transport' => 'array'],
+        ...(in_array(env('APP_ENV', 'production'), ['local', 'testing'], true) ? [
+            'log' => [
+                'transport' => 'log',
+                'channel' => 'single',
+                'from' => ['address' => 'no-reply@tair.test', 'name' => 'ТАИР.Договоры'],
+            ],
+        ] : []),
     ],
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS'),

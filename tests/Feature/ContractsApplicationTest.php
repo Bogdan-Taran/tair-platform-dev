@@ -10,7 +10,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use Tests\TestCase;
 
 class ContractsApplicationTest extends TestCase
@@ -201,6 +204,55 @@ class ContractsApplicationTest extends TestCase
         }
 
         $this->get(route('documents'))->assertRedirect(route('login'));
+    }
+
+    public function test_demo_accounts_cover_both_roles_and_two_client_scenarios_without_duplicates(): void
+    {
+        $this->seed();
+        $this->seed();
+
+        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('children', 1);
+
+        $admin = User::query()->where('email', 'admin@tair.test')->sole();
+        $athlete = User::query()->where('email', 'athlete@tair.test')->sole();
+        $parent = User::query()->where('email', 'parent@tair.test')->sole();
+        $this->assertSame(User::ADMIN, $admin->role_id);
+        $this->assertSame(User::CLIENT, $athlete->role_id);
+        $this->assertSame(User::CLIENT, $parent->role_id);
+        $this->assertNotNull($admin->email_verified_at);
+        $this->assertNotNull($athlete->email_verified_at);
+        $this->assertNotNull($parent->email_verified_at);
+
+        $this->actingAs($admin)->get(route('admin.documents'))->assertOk();
+        $this->actingAs($athlete)->get(route('children.index'))->assertOk()->assertSee('Вы пока не добавили ни одного ребёнка.');
+        $this->actingAs($parent)->get(route('children.index'))->assertOk()->assertSee('Лебедева Анна Ивановна');
+    }
+
+    public function test_demo_accounts_are_skipped_outside_local_and_testing_environments(): void
+    {
+        $this->app->instance('env', 'production');
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_a_demo_admin_can_sign_in_with_a_code_from_the_local_mail_log(): void
+    {
+        $this->seed();
+        config(['mail.default' => 'log']);
+        $mailLog = new TestHandler;
+        Log::shouldReceive('channel')->with('single')->andReturn(new Logger('test-mail', [$mailLog]));
+
+        $this->post(route('login.send'), ['identifier' => 'admin@tair.test'])
+            ->assertRedirect(route('auth.challenge', 'login'));
+
+        $message = $mailLog->getRecords()[0]->message;
+        $this->assertStringContainsString('To: admin@tair.test', $message);
+        $this->assertSame(1, preg_match('/Код подтверждения ТАИР\.Договоры: ([0-9]{6})/u', $message, $matches));
+
+        $this->post(route('auth.confirm', 'login'), ['code' => $matches[1]])->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertRedirect(route('admin.documents'));
     }
 
     private function sentCode(string $purpose): string
