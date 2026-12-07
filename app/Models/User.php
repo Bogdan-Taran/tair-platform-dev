@@ -2,66 +2,46 @@
 
 namespace App\Models;
 
-use Database\Factories\UserFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['firstname', 'lastname', 'patronymic', 'email', 'phone', 'birthdate', 'password', 'account_type'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const CLIENT = 1;
+
+    public const ADMIN = 2;
+
+    public const UPDATED_AT = null;
+
+    protected $fillable = ['email', 'phone', 'firstname', 'lastname', 'patronymic', 'birth_date', 'password_hash', 'email_verified_at'];
+
+    protected $hidden = ['password_hash'];
+
     protected function casts(): array
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-            'blocked_at' => 'datetime',
-            'session_version' => 'integer',
-        ];
+        return ['birth_date' => 'date', 'email_verified_at' => 'datetime'];
     }
 
-    public function children()
+    public function getAuthPasswordName(): string
     {
-        return $this->hasMany(Child::class);
+        return 'password_hash';
     }
 
-    public function canManageClub(): bool
+    public function fullName(): string
     {
-        return $this->hasAnyRole(['admin', 'superadmin']);
+        return trim("$this->lastname $this->firstname $this->patronymic");
     }
 
-    public function coachAssignments(): HasMany
+    public function isAdmin(): bool
     {
-        return $this->hasMany(CoachAssignment::class);
+        return (int) $this->role_id === self::ADMIN;
     }
 
-    public function athleteCard(): HasOne
+    public function children(): HasMany
     {
-        return $this->hasOne(Child::class, 'athlete_user_id');
-    }
-
-    public function passportDetail()
-    {
-        return $this->hasOne(PassportDetail::class);
-    }
-
-    public function contracts()
-    {
-        return $this->hasMany(Contract::class);
+        return $this->hasMany(Child::class, 'parent_id');
     }
 }

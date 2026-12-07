@@ -1,35 +1,25 @@
 <?php
 
-use App\Models\AuditLog;
-use App\Models\User;
-use Illuminate\Foundation\Inspiring;
+use App\Support\ConsentText;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
-use Spatie\Permission\Models\Role;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
-
-Schedule::command('tair:notify-athlete-majority')->dailyAt('08:00')->timezone(config('documents.club_timezone'))->withoutOverlapping();
-
-Schedule::command('tair:backup-database')->everyTwoHours()->withoutOverlapping();
-
-Artisan::command('tair:grant-superadmin {user : ID of an active existing administrator}', function () {
-    $user = User::find($this->argument('user'));
-    if (! $user || $user->blocked_at || ! $user->hasRole('admin')) {
-        $this->error('Укажите ID действующего администратора.');
+Artisan::command('contracts:publish-consent {file}', function (): int {
+    $file = $this->argument('file');
+    $body = is_file($file) && is_readable($file) ? trim(file_get_contents($file)) : '';
+    if ($body === '' || ! mb_check_encoding($body, 'UTF-8') || mb_strlen($body) > 50000) {
+        $this->error('Укажите файл с текстом согласия в UTF-8 длиной до 50 000 символов.');
 
         return 1;
     }
 
-    DB::transaction(function () use ($user): void {
-        $user->assignRole(Role::findOrCreate('superadmin', 'web'));
-        AuditLog::record('access.superadmin_granted', 'user', $user->id);
-    });
-
-    $this->info('Роль суперадминистратора назначена.');
+    $this->info('Опубликована версия согласия '.ConsentText::publish($body).'.');
 
     return 0;
-})->purpose('Grant the superadministrator role to an existing administrator');
+});
+
+Schedule::call(function (): void {
+    DB::table('email_codes')->where('expires_at', '<', now()->subDay())->delete();
+    DB::table('contracts')->whereNull('signed_at')->where('created_at', '<', now()->subDay())->delete();
+})->name('contracts:clear-expired-challenges')->daily()->withoutOverlapping();

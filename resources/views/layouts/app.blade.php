@@ -36,32 +36,19 @@
 
 @auth
     <nav class="sidenav contracts-navigation" aria-label="Личный кабинет">
-        @if(auth()->user()->canManageClub())
-            @php($links = [
-                ['admin.dashboard', 'Кабинет'],
-                ['admin.participants', 'Участники'],
-                ['admin.documents', 'Документы'],
-                ['admin.club', 'Филиалы и группы'],
-            ])
-            @can('manage roles')
-                @php($links[] = ['admin.access.index', 'Доступы'])
-            @endcan
-        @elseif(auth()->user()->hasRole('trainer'))
-            @php($links = [['coach.athletes', 'Мои спортсмены'], ['profile.edit', 'Профиль']])
-        @else
-            @php($links = [['dashboard', 'Профиль'], ['documents', 'Документы']])
-        @endif
-        @foreach($links as [$name, $label])
-            @php($active = request()->routeIs($name, $name.'.*'))
-            <a href="{{ route($name) }}" @class(['active' => $active]) @if($active) aria-current="page" @endif>{{ $label }}</a>
-        @endforeach
+        <a href="{{ route('dashboard') }}">ТАИР.Договоры</a>
     </nav>
 @endauth
 
 @guest
-@include('components.register-modal')
-@include('components.login-modal')
-@include('components.forgot-password-modal')
+    @foreach(['login', 'forgot', 'register', 'challenge', 'reset'] as $mode)
+        @if(in_array($mode, ['login', 'forgot']) || ($authMode ?? null) === $mode)
+            <div class="auth-overlay" data-auth-modal="{{ $mode }}" role="dialog" aria-modal="true"
+                 aria-label="Личный кабинет ТАИР" @if(($authMode ?? null) !== $mode) hidden @else data-auth-initial @endif>
+                @include('components.auth-panel', ['mode' => $mode])
+            </div>
+        @endif
+    @endforeach
 @endguest
 
 @yield('main-content')
@@ -80,6 +67,8 @@
 
 
 
+
+<script src="{{ asset('frontend/js/contracts-ui.js') }}" defer></script>
 
 @stack('scripts')
 

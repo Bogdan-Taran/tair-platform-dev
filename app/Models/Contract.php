@@ -3,24 +3,24 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Contract extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'sign_date',
-        'ip_address',
-    ];
+    public const UPDATED_AT = null;
 
-    public function signedDocument(): HasOne
+    protected $guarded = ['id'];
+
+    protected function casts(): array
     {
-        return $this->hasOne(SignedDocument::class);
+        return ['signed_at' => 'datetime', 'expires_at' => 'datetime', 'signed_text' => 'encrypted'];
     }
 
-    public function user(): BelongsTo
+    public function status(): string
     {
-        return $this->belongsTo(User::class);
+        if (! $this->signed_at) {
+            return 'pending';
+        }
+
+        return $this->expires_at?->isPast() ? 'expired' : 'active';
     }
 }

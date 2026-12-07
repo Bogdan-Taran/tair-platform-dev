@@ -22,18 +22,30 @@
     document.addEventListener('click', (event) => {
         const trigger = event.target.closest('[data-auth-open]');
         if (trigger && open(trigger.dataset.authOpen, trigger)) event.preventDefault();
-        if (event.target.closest('[data-auth-close]') || event.target.matches('[data-auth-modal]')) close();
+        if (event.target.closest('[data-auth-close]')) close();
+        if (event.target.matches('[data-auth-modal]')) {
+            if (event.target.hasAttribute('data-auth-initial')) {
+                const link = event.target.querySelector('a.auth-close');
+                if (link) window.location.assign(link.href);
+            } else close();
+        }
     });
     document.addEventListener('keydown', (event) => {
         const modal = activeModal();
         if (!modal) return;
-        if (event.key === 'Escape') close();
+        if (event.key === 'Escape') {
+            const link = modal.querySelector('[data-auth-initial] a.auth-close') || (modal.hasAttribute('data-auth-initial') ? modal.querySelector('a.auth-close') : null);
+            if (link) window.location.assign(link.href);
+            else close();
+        }
         if (event.key !== 'Tab') return;
         const focusable = [...modal.querySelectorAll('a[href], button, input:not([type="hidden"])')].filter((element) => !element.disabled);
         const first = focusable[0], last = focusable.at(-1);
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     });
+    const initial = document.querySelector('[data-auth-initial]');
+    if (initial) open(initial.dataset.authModal);
     document.querySelectorAll('[data-auth-form]').forEach((form) => {
         form.addEventListener('submit', async (event) => {
             event.preventDefault();

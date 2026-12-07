@@ -1,68 +1,22 @@
 <?php
 
-use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\ConfirmablePasswordController;
-use App\Http\Controllers\Auth\EmailCodeController;
-use App\Http\Controllers\Auth\EmailVerificationNotificationController;
-use App\Http\Controllers\Auth\EmailVerificationPromptController;
-use App\Http\Controllers\Auth\NewPasswordController;
-use App\Http\Controllers\Auth\PasswordController;
-use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Auth\AccountAccessController as Access;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('guest')->group(function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('register');
-
-    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:registration');
-
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
-        ->name('login');
-
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
-
-    Route::middleware('email-code.enabled')->group(function () {
-        Route::get('email-code', [EmailCodeController::class, 'create'])->name('email-code.create');
-        Route::post('email-code', [EmailCodeController::class, 'send'])->middleware('throttle:10,10')->block(15, 5)->name('email-code.send');
-        Route::post('email-code/verify', [EmailCodeController::class, 'verify'])->middleware('throttle:20,10')->block(15, 5)->name('email-code.verify');
-        Route::get('email-code/register', [EmailCodeController::class, 'profile'])->name('email-code.profile');
-        Route::post('email-code/register', [EmailCodeController::class, 'register'])->middleware('throttle:5,10')->block(15, 5)->name('email-code.register');
+Route::middleware(['guest', 'cache.headers:private;no_store'])->group(function (): void {
+    Route::get('/login', [Access::class, 'form'])->defaults('mode', 'login')->name('login');
+    Route::post('/login', [Access::class, 'requestCode'])->defaults('purpose', 'login')->middleware('throttle:contract-email')->block(30, 30)->name('login.send');
+    Route::get('/register', [Access::class, 'form'])->defaults('mode', 'register')->name('register');
+    Route::post('/register', [Access::class, 'register'])->middleware('throttle:contract-email')->block(30, 30)->name('register.send');
+    Route::get('/forgot-password', [Access::class, 'form'])->defaults('mode', 'forgot')->name('password.request');
+    Route::post('/forgot-password', [Access::class, 'requestCode'])->defaults('purpose', 'password')->middleware('throttle:contract-email')->block(30, 30)->name('password.email');
+    Route::get('/reset-password', [Access::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password', [Access::class, 'reset'])->middleware('throttle:contract-confirm')->block(30, 30)->name('password.store');
+    Route::prefix('confirm/{purpose}')->where(['purpose' => 'register|login|password'])->name('auth.')->group(function (): void {
+        Route::get('/', [Access::class, 'challenge'])->name('challenge');
+        Route::post('/', [Access::class, 'confirm'])->middleware('throttle:contract-confirm')->block(30, 30)->name('confirm');
+        Route::post('/resend', [Access::class, 'resend'])->middleware('throttle:contract-email')->block(30, 30)->name('resend');
     });
-
-    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
-        ->name('password.request');
-
-    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->name('password.email');
-
-    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
-        ->name('password.reset');
-
-    Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->name('password.store');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('verify-email', EmailVerificationPromptController::class)
-        ->name('verification.notice');
-
-    Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
-
-    Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
-        ->name('verification.send');
-
-    Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
-        ->name('password.confirm');
-
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
-
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
-
-    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
-        ->name('logout');
-});
+Route::post('/logout', [Access::class, 'logout'])->middleware('auth')->block(30, 30)->name('logout');
